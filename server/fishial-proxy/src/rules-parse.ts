@@ -121,6 +121,20 @@ export function parseStructuredRules(root: HTMLElement, title: string): { sectio
   return { sections, tables };
 }
 
+/**
+ * Where MPI keeps a page's rules, most specific first. Since November 2026 the pages have no <main>: the content sits in
+ * <div role="main">, after empty .main-content divs, so the first container that holds a heading is the one used
+ * (content_root in tools/crawl_mpi_rules.py).
+ */
+const CONTENT_ROOTS = ["main", '[role="main"]', "article", "#content", ".main-content"];
+
+function contentRoot(document: HTMLElement): HTMLElement {
+  for (const selector of CONTENT_ROOTS) {
+    for (const element of document.querySelectorAll(selector)) if (element.querySelector("h1, h2")) return element;
+  }
+  return document.querySelector("body") || document;
+}
+
 const MPI_RULES_URL = /https:\/\/www\.mpi\.govt\.nz\/fishing-aquaculture\/recreational-fishing\/fishing-rules\/[a-z0-9-]+/i;
 
 export function parseRulesPage(html: string, fallbackTitle: string): ParsedRulesPage {
@@ -132,7 +146,7 @@ export function parseRulesPage(html: string, fallbackTitle: string): ParsedRules
   // MPI shows "Last reviewed" near the foot of the page, which can sit outside the main content.
   const reviewedPattern = /Last reviewed\s*:?\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4})/i;
   const reviewedAnywhere = textOf(document, " ").match(reviewedPattern)?.[1] ?? null;
-  const root = document.querySelector("main, article, #content, .main-content") || document.querySelector("body") || document;
+  const root = contentRoot(document);
   for (const dropped of root.querySelectorAll(DROPPED_TAGS)) dropped.remove();
   let title = textOf(document.querySelector("title") ?? new HTMLElement("title", {}), " ");
   if (!title) {

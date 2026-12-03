@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.81 — 2026-12-04 (build code 82)
+
+- **Fishing rules updated from MPI's pages of 4 December 2026.** All 8 areas were saved from MPI in a normal browser
+  and published in the CMS, so the apps get them on their next sync. Auckland/Kermadec (MPI reviewed 01.11.26):
+  the 1 November Auckland–Coromandel limits (octopus 1, crabs 10, squid 10, sea cucumber 5, green-lipped mussels 10,
+  other shellfish 10), the new intertidal shellfish closure table and tarakihi 10. Central (18.11.26): tarakihi 10
+  and the western Taranaki closure from 16 December. Challenger (01.11.26): tarakihi 10, butterfish 5. South-East
+  (01.11.26): tarakihi 10, the Lyttelton Harbour/Whakaraupō and Rāpaki mātaitai limits and Akaroa Taiāpure limits.
+  Kaikōura: the rock lobster closure that ended on 30 September is gone. Southland, Chatham Rise and Fiordland: no
+  limit changes, page text refreshed. The bundled offline copy (`data/offline_rules.json` and both app copies) is
+  refreshed from the API.
+- **Rules parser reads MPI's newer page layout.** MPI's pages no longer have a `<main>`: the rules sit in
+  `<div role="main">`, after empty `.main-content` divs, which both parsers picked, so the CMS refused a normally
+  saved page ("too little text or no headings"). `content_root` in `tools/crawl_mpi_rules.py` (also used by
+  `import_manual_mpi_rules.py`) and `contentRoot` in `src/rules-parse.ts` now take the first of `main`,
+  `[role="main"]`, `article`, `#content`, `.main-content` that holds a heading. A trimmed copy of the new Chatham
+  Rise page (`tests/fixtures/mpi-chatham-rise-2026-11.html`) checks both parsers give the same result; the
+  September page still parses as before. Until the API is deployed, today's 8 uploads used copies with that div
+  renamed to `<main>`, which parse identically. Needs an API deploy; the bundled rules reach users with the next
+  store builds.
+
 ## 1.0.80 — 2026-11-22 (build code 81)
 
 - **Animated launch scene and welcome page.** Every cold start on Android and iPhone now opens with a short scene:

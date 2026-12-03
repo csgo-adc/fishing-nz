@@ -13,7 +13,7 @@ from pathlib import Path
 
 from bs4 import BeautifulSoup
 
-from crawl_mpi_rules import AREAS, DEFAULT_DB, SCHEMA, parse_structured_rules, request_rules_api
+from crawl_mpi_rules import AREAS, DEFAULT_DB, SCHEMA, content_root, parse_structured_rules, request_rules_api
 
 
 SNAPSHOT_DIR = Path("/tmp/catchcheck-manual-mpi")
@@ -36,7 +36,7 @@ def rows_from_snapshots(directory: Path) -> list[dict[str, object]]:
             raise ValueError(f"MPI content is incomplete for {area.id}")
 
         soup = BeautifulSoup(html, "html.parser")
-        root = soup.select_one("main, article, #content, .main-content") or soup.body or soup
+        root = content_root(soup)
         for tag in root.select("script, style, nav, footer, header, noscript, svg"):
             tag.decompose()
 

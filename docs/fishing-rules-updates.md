@@ -25,7 +25,8 @@ way to make updates fully automatic.
 3. **Save it**: Chrome or Edge, Ctrl+S (⌘S on a Mac) → *Webpage, HTML only*. Safari: File → Save As → *Page Source*.
    Or open the page source (Ctrl+U / ⌥⌘U), select all, copy, and paste it into the box.
 4. **Upload** the saved file and press **Preview changes**. The API parses it exactly like
-   `tools/crawl_mpi_rules.py` (`src/rules-parse.ts`, checked against all 8 pages captured in September) and lists every
+   `tools/crawl_mpi_rules.py` (`src/rules-parse.ts`, checked against all 8 pages captured in September and MPI's newer
+   layout of November 2026, which has no `<main>` and keeps the rules in `<div role="main">`) and lists every
    rule row that changed, was added or was removed, with before and after. It refuses another area's page or a page
    without rule tables, and warns when the page is older than the saved rules, has no "Last reviewed" date, or would
    remove most of the saved rows (usually a partly saved page).

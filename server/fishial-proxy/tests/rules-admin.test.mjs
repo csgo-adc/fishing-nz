@@ -8,6 +8,10 @@ import { bundleWorker } from "./load-worker.mjs";
 const ADMIN = "admin-token-".padEnd(40, "r");
 const page = readFileSync(new URL("./fixtures/mpi-chatham-rise.html", import.meta.url), "utf8");
 const expected = JSON.parse(readFileSync(new URL("./fixtures/mpi-chatham-rise.expected.json", import.meta.url), "utf8"));
+// The same page as saved on 4 December 2026, in MPI's newer layout: no <main>, the rules in <div role="main">, and empty
+// .main-content divs ahead of them. Trimmed of scripts, styles and pictures; the expected parse is tools/crawl_mpi_rules.py's.
+const newLayoutPage = readFileSync(new URL("./fixtures/mpi-chatham-rise-2026-11.html", import.meta.url), "utf8");
+const newLayoutExpected = JSON.parse(readFileSync(new URL("./fixtures/mpi-chatham-rise-2026-11.expected.json", import.meta.url), "utf8"));
 
 async function loadParser() {
   const result = await build({ entryPoints: [new URL("../src/rules-parse.ts", import.meta.url).pathname], bundle: true, write: false, format: "esm", platform: "neutral", mainFields: ["module", "main"] });
@@ -23,6 +27,17 @@ test("the TypeScript parser reads a real MPI page exactly as tools/crawl_mpi_rul
   assert.equal(parsed.reviewedAt, "15.07.26");
   assert.equal(parsed.sourceUrl, "https://www.mpi.govt.nz/fishing-aquaculture/recreational-fishing/fishing-rules/chatham-rise-area-recreational-fishing-rules");
   assert.doesNotMatch(parsed.pageText, /not rules|Menu/);
+});
+
+test("the parser reads MPI's newer page layout, which has no <main>, exactly as the Python tools do", async () => {
+  const { parseRulesPage } = await loadParser();
+  const parsed = parseRulesPage(newLayoutPage, "Chatham Rise");
+  assert.deepEqual(parsed.tables, newLayoutExpected.tables);
+  assert.deepEqual(parsed.sections, newLayoutExpected.sections);
+  assert.equal(parsed.title, newLayoutExpected.title);
+  assert.equal(parsed.reviewedAt, "15.07.26");
+  assert.equal(parsed.tables.length, 6);
+  assert.equal(parsed.sourceUrl, "https://www.mpi.govt.nz/fishing-aquaculture/recreational-fishing/fishing-rules/chatham-rise-area-recreational-fishing-rules");
 });
 
 test("the parser keeps spans under the right headings and stops on a broken table", async () => {

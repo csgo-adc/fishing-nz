@@ -222,9 +222,22 @@ def expand_table_grid(table) -> list[list[str]]:
     return [[values[0]] if full_width_cell else values for values, full_width_cell in expanded]
 
 
+# Where MPI keeps a page's rules, most specific first. Since November 2026 the pages have no <main>: the content sits
+# in <div role="main">, after empty .main-content divs, so the first container that holds a heading is the one used.
+CONTENT_ROOTS = ("main", '[role="main"]', "article", "#content", ".main-content")
+
+
+def content_root(soup):
+    for selector in CONTENT_ROOTS:
+        for element in soup.select(selector):
+            if element.find(["h1", "h2"]):
+                return element
+    return soup.body or soup
+
+
 def extract(area: Area, body: bytes, fetched_at: str) -> dict[str, object]:
     soup = BeautifulSoup(body, "html.parser")
-    root = soup.select_one("main, article, #content, .main-content") or soup.body or soup
+    root = content_root(soup)
     for tag in root.select("script, style, nav, footer, header, noscript, svg"):
         tag.decompose()
 
