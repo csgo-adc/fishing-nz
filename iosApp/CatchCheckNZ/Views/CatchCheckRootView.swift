@@ -648,12 +648,7 @@ struct HomeView: View {
 
     @ViewBuilder private var bestWindow: some View {
         if vm.isLoadingRecommendations {
-            Card {
-                HStack(spacing: 12) {
-                    ProgressView()
-                    Text("Finding the best times \(vm.locationSummary.prefix(1).lowercased() + vm.locationSummary.dropFirst())…").foregroundStyle(CatchCheckColor.navy)
-                }
-            }
+            WindowLoadingCard(detail: "Finding the best times \(vm.locationSummary.prefix(1).lowercased() + vm.locationSummary.dropFirst())…")
         } else if let best = vm.bestRecommendation {
             RecommendationCard(spot: best, showWhy: shouldShowWindowReason(best, among: vm.recommendations)) { vm.showingResults = true }
             Button { vm.showingResults = true } label: {
@@ -2067,7 +2062,9 @@ struct ResultsView: View {
                                 .foregroundStyle(.secondary)
                         }.padding(.vertical, 14)
                     } else if vm.isLoadingRecommendations {
-                        ProgressView("Comparing hourly forecasts…").frame(maxWidth: .infinity).padding(.vertical, 28)
+                        WindowLoadingCard(detail: "Comparing hourly forecasts…")
+                            .listRowInsets(EdgeInsets(top: 10, leading: 16, bottom: 10, trailing: 16))
+                            .listRowSeparator(.hidden).listRowBackground(Color.clear)
                     } else if let error = vm.recommendationError {
                         VStack(alignment: .leading, spacing: 12) {
                             Text(error).foregroundStyle(.red)

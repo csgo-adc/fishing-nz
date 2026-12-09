@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.82 — 2026-12-10 (build code 83)
+
+- **Animated scenes while fishing windows load.** On Android and iPhone, Home's best-window card and the Fishing
+  windows screen no longer show a spinner while searching: a 180-high card plays one of six sea scenes, picked at
+  random each time and never twice in a row (boat at dawn with Tide/Wind/Waves/Sun chips, sonar sweep, hourly
+  scan, lighthouse, school of fish, tide gauge with the moon). A caption steps through "Reading the tides…",
+  "Checking the wind…", "Measuring the waves…", "Lining up sunrise and sunset…" and "Picking your best window…"
+  above the old "Finding the best times …" line. Still with "Remove animations"/Reduce Motion. New captions and
+  "Sun" are translated in all four catalogues. `ui/WindowLoadingScene.kt`, `Views/WindowLoadingScene.swift`,
+  docs/window-loading-scenes.md. Needs store builds; no API or CMS deploy.
+
 ## 1.0.81 — 2026-12-04 (build code 82)
 
 - **Fishing rules updated from MPI's pages of 4 December 2026.** All 8 areas were saved from MPI in a normal browser

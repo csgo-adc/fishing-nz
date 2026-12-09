@@ -248,13 +248,8 @@ private fun encodedFishPhoto(context: android.content.Context, uri: android.net.
         }
         item { Box(Modifier.tourTarget(TourStep.BEST)) {
             when {
-                s.recommendationsLoading -> Card(colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surface), shape = RoundedCornerShape(18.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Text("Finding the best times ${whereTitle(s, homeLocationLoading).replaceFirstChar { it.lowercase() }}…", color = Navy)
-                    }
-                }
+                s.recommendationsLoading ->
+                    WindowLoadingCard("Finding the best times ${whereTitle(s, homeLocationLoading).replaceFirstChar { it.lowercase() }}…")
                 best != null -> RecommendationCard(best, showWhy = shouldShowWindowReason(best, results), showOnMap = mapAction(best, vm)) { vm.showResults() }
                 s.originName == null -> HomeNote("Choose where you'll fish, and Home finds the best time.", "Choose a place") { showWhere = true }
                 s.recommendationsError != null -> HomeNote(s.recommendationsError, "Try again") { vm.refreshRecommendations() }
@@ -1201,7 +1196,7 @@ private val updatedClock = DateTimeFormatter.ofPattern("h:mm a", Locale.US)
             if (!s.locating && !s.recommendationsLoading && s.recommendationSearch != null) item { WindowsFreshness(s, vm::forceRefreshRecommendations) }
             when {
                 s.locating -> item { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(24.dp)); Spacer(Modifier.width(12.dp)); Text("Getting current location…", color = Navy) } }
-                s.recommendationsLoading -> item { Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.size(24.dp)); Spacer(Modifier.width(12.dp)); Text("Checking hourly forecasts…", color = Navy) } }
+                s.recommendationsLoading -> item { WindowLoadingCard("Checking hourly forecasts…") }
                 s.recommendationsError != null -> item { Column {
                     Text(s.recommendationsError, color = Orange)
                     if (s.originName != null) TextButton(onClick = vm::refreshRecommendations) { Text("Try again") }
