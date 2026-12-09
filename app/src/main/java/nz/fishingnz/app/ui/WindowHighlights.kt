@@ -4,6 +4,7 @@ import nz.fishingnz.app.data.tr
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
@@ -28,39 +29,41 @@ import nz.fishingnz.app.model.watchOuts
 import nz.fishingnz.app.model.windowDayAndHours
 import nz.fishingnz.app.model.windowMood
 
-/** Background and text colours for an outlook or a key number that needs attention, readable in light and dark. */
-private data class Tone(val background: Color, val content: Color)
+/** Background, text and dot colours for an outlook or a key number that needs attention, readable in light and dark. */
+private data class Tone(val background: Color, val content: Color, val dot: Color)
 
 @Composable private fun tone(value: OutlookTone): Tone {
     val dark = MaterialTheme.colorScheme.background.luminance() < .5f
     return when (value) {
-        OutlookTone.GOOD -> if (dark) Tone(Color(0xFF1F3A26), Color(0xFFA8E0B4)) else Tone(Color(0xFFE3F4E5), Color(0xFF1E6B34))
-        OutlookTone.CAUTION -> if (dark) Tone(Color(0xFF3D2E12), Color(0xFFF5C77A)) else Tone(Color(0xFFFCEFD8), Color(0xFF8A5300))
-        OutlookTone.POOR -> if (dark) Tone(Color(0xFF3F1D19), Color(0xFFF3A99F)) else Tone(Color(0xFFFBE4E1), Color(0xFF9B2C1F))
-        OutlookTone.UNKNOWN -> Tone(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlookTone.GOOD -> if (dark) Tone(Color(0xFF1F3A26), Color(0xFFA8E0B4), Color(0xFF7FD39A)) else Tone(Color(0xFFE3F4E5), Color(0xFF1E6B34), Color(0xFF3FA35B))
+        OutlookTone.CAUTION -> if (dark) Tone(Color(0xFF3D2E12), Color(0xFFF5C77A), Color(0xFFF5C77A)) else Tone(Color(0xFFFCEFD8), Color(0xFF8A5300), Color(0xFFE09A2D))
+        OutlookTone.POOR -> if (dark) Tone(Color(0xFF3F1D19), Color(0xFFF3A99F), Color(0xFFF3A99F)) else Tone(Color(0xFFFBE4E1), Color(0xFF9B2C1F), Color(0xFFD6533F))
+        OutlookTone.UNKNOWN -> Tone(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.outline)
     }
 }
 
-/** The day, the two-hour window in large type, and the coloured outlook badge. */
+/** The day, the two-hour window in large type, and the outlook as a coloured dot and word. */
 @Composable internal fun WindowTimeHeader(item: Recommendation) {
     val (day, hours) = item.windowDayAndHours()
     val mood = item.windowMood
     val badge = tone(outlookTone(mood.label))
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        // The date and time are what a person plans around, so they take the accent colour.
+        // The time is what a person plans around, so it is the largest text; blue is kept for things to tap.
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.CalendarMonth, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(day, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(day, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             }
-            Text(hours, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(hours, color = Navy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(8.dp))
-        Text("${mood.emoji} ${mood.label}", color = badge.content, style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold, maxLines = 1,
-            modifier = Modifier.background(badge.background, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 5.dp)
-                .clearAndSetSemantics { contentDescription = tr("Window outlook: ${mood.label}") })
+        Row(Modifier.padding(top = 2.dp).clearAndSetSemantics { contentDescription = tr("Window outlook: ${mood.label}") },
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(8.dp).background(badge.dot, CircleShape))
+            Spacer(Modifier.width(6.dp))
+            Text(mood.label, color = badge.content, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }
 

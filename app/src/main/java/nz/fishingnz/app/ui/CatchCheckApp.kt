@@ -75,8 +75,9 @@ private enum class Appearance(val label: String) { SYSTEM("Use device setting"),
 private val lightPalette = lightColorScheme(
     primary = Color(0xFF315DE0), onPrimary = Color.White,
     primaryContainer = Color(0xFFE5ECFF), onPrimaryContainer = Color(0xFF17367F),
-    secondary = Color(0xFF6055A5), onSecondary = Color.White,
-    secondaryContainer = Color(0xFFEEEAFB), onSecondaryContainer = Color(0xFF33256D),
+    // One accent: the secondary colours (selected chips, the bottom bar's indicator) are the same sea blue, softer.
+    secondary = Color(0xFF4A5F8F), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE5ECFF), onSecondaryContainer = Color(0xFF17367F),
     tertiary = Color(0xFFBE583F), onTertiary = Color.White,
     background = Color(0xFFF6F8FC), onBackground = Color(0xFF172235),
     surface = Color.White, onSurface = Color(0xFF172235),
@@ -87,8 +88,8 @@ private val lightPalette = lightColorScheme(
 private val darkPalette = darkColorScheme(
     primary = Color(0xFFAFC5FF), onPrimary = Color(0xFF122D73),
     primaryContainer = Color(0xFF263C69), onPrimaryContainer = Color(0xFFDCE6FF),
-    secondary = Color(0xFFC8BFFF), onSecondary = Color(0xFF30275F),
-    secondaryContainer = Color(0xFF38305E), onSecondaryContainer = Color(0xFFE8E2FF),
+    secondary = Color(0xFFB9C7EA), onSecondary = Color(0xFF1E2F55),
+    secondaryContainer = Color(0xFF2A3A5C), onSecondaryContainer = Color(0xFFDCE5FF),
     tertiary = Color(0xFFFFAF99), onTertiary = Color(0xFF67291C),
     background = Color(0xFF0F1726), onBackground = Color(0xFFE9EFFB),
     surface = Color(0xFF192337), onSurface = Color(0xFFE9EFFB),

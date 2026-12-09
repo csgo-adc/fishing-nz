@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.83 — 2026-12-10 (build code 84)
+
+- **Calmer, more consistent look on Android and iPhone.** One accent colour: Android's purple secondary colours
+  (selected chips, the bottom bar's indicator) are now a soft version of the app's blue. Filter and choice chips are
+  a soft grey with no outline, pale blue when selected (Android `ui/Chips.kt` wraps every `FilterChip`; iPhone
+  `ChoiceButton`). Fishing window cards show the outlook as a coloured dot and word instead of an emoji badge, the
+  day in grey and the time in navy, keeping blue for things to tap. "See all N windows" and the Today card's
+  "Choose a place" are plain links instead of outlined/bordered buttons.
+- **The fishing-window loading card blends in.** It is now a normal card in the app's surface colour: the six scenes
+  are drawn as light line art in the app's blue on a pale backdrop (dark in dark mode), 112 high, with a thin
+  progress line and the caption in the normal text colours. The boat scene's chips are gone. Same scenes, picking
+  and captions as 1.0.82. docs/window-loading-scenes.md. Needs store builds; no API or CMS deploy.
+
 ## 1.0.82 — 2026-12-10 (build code 83)
 
 - **Animated scenes while fishing windows load.** On Android and iPhone, Home's best-window card and the Fishing

@@ -258,8 +258,10 @@ private fun encodedFishPhoto(context: android.content.Context, uri: android.net.
             }
         } }
         if (best != null) item {
-            OutlinedButton(onClick = { vm.showResults() }, modifier = Modifier.fillMaxWidth()) {
-                Text(if (results.size == 1) "See this window" else "See all ${results.size} windows")
+            // A quiet link rather than another outlined button under the card.
+            TextButton(onClick = { vm.showResults() }, modifier = Modifier.fillMaxWidth()) {
+                Text(if (results.size == 1) "See this window" else "See all ${results.size} windows", fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Default.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp))
             }
         }
         item(contentType = "shortcuts") { Box(Modifier.tourTarget(TourStep.SHORTCUTS)) {

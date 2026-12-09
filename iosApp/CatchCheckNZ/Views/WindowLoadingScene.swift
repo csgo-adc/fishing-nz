@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// What Home's best-window card and the Fishing windows screen show while windows are being found: one of six small
-/// sea scenes, picked at random each time (never the same one twice in a row), over a caption that steps through what
-/// the search compares. Android draws the same scenes (`WindowLoadingScene.kt`). With Reduce Motion on, the scene
-/// holds still and only the caption changes. See docs/window-loading-scenes.md.
+/// What Home's best-window card and the Fishing windows screen show while windows are being found: a card like the
+/// others on the page, with one of six small sea scenes drawn as light line art in the app's blue (picked at random each
+/// time, never the same one twice in a row), a thin progress line, and a caption that steps through what the search
+/// compares. It follows light and dark mode. Android draws the same scenes (`WindowLoadingScene.kt`). With Reduce Motion
+/// on, the scene holds still and only the caption changes. See docs/window-loading-scenes.md.
 enum WindowLoadingScenes {
     static let count = 6
     @MainActor private static var last = -1
@@ -23,123 +24,120 @@ enum WindowLoadingScenes {
     let start = Date()
 }
 
-/// What the search compares, one at a time; the boat scene's chips follow the first four.
+/// What the search compares, one at a time.
 private let captions = ["Reading the tides…", "Checking the wind…", "Measuring the waves…", "Lining up sunrise and sunset…", "Picking your best window…"]
-private let chips = ["Tide", "Wind", "Waves", "Sun"]
 private let captionSeconds: TimeInterval = 1.8
 /// The moment a still scene shows: everything is in view and the hourly scan has found its best hours.
 private let stillTime: CGFloat = 2.4
+private let tau = CGFloat.pi * 2
 
 private extension Color {
-    init(rgb: UInt32, opacity: Double = 1) {
-        self.init(.sRGB, red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255,
-                  blue: Double(rgb & 0xFF) / 255, opacity: opacity)
+    init(rgb: UInt32) {
+        self.init(.sRGB, red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255)
     }
 }
 
-/// The launch scene's colours (`LaunchScene.swift`), and a few of the scenes' own.
-private enum Palette {
-    static let night = Color(rgb: 0x0A1A3F)
-    static let skyMid = Color(rgb: 0x163E80)
-    static let dawn = Color(rgb: 0xF0A67E)
-    static let waveBack = Color(rgb: 0x3E7BD6)
-    static let waveMid = Color(rgb: 0x1F4FC4)
-    static let water = Color(rgb: 0x0A2BB0)
-    static let deep = Color(rgb: 0x061A7A)
-    static let foam = Color(rgb: 0xBFE7F5)
-    static let sunCore = Color(rgb: 0xFFE9C9)
-    static let sunGlow = Color(rgb: 0xF9B783)
-    static let sonar = Color(rgb: 0x7FE7C8)
-    static let bobber = Color(rgb: 0xE8743B)
-    static let rock = Color(rgb: 0x07122E)
-    static let kelp = Color(rgb: 0x2E8B6E)
-    static let hull = Color(rgb: 0xF4F1EA)
-    static let cabin = Color(rgb: 0xDCE8FF)
-    static let chipText = Color(rgb: 0xBFD3FF)
-    static let beam = Color(rgb: 0xFFF1C9)
-    static let moon = Color(rgb: 0xF2F6FF)
-    static let crater = Color(rgb: 0xD5DEEF)
-    static let bar = Color(rgb: 0x7FB4F0)
-    static let lighthouseRed = Color(rgb: 0xD9443A)
-    static let lantern = Color(rgb: 0xFFE6A8)
+/// The few colours the scenes draw with: the app's own, so the card sits with the others. Android: `sceneInk()`.
+private struct Ink {
+    let backdrop: Color, accent: Color, ink: Color, good: Color, warm: Color, surface: Color
+    init(dark: Bool) {
+        if dark {
+            backdrop = Color(rgb: 0x1E2A40); accent = Color(rgb: 0x6197F5); ink = Color(rgb: 0xEAF1FC)
+            good = Color(rgb: 0x7FD39A); warm = Color(rgb: 0xF0B48C); surface = Color(rgb: 0x172235)
+        } else {
+            backdrop = Color(rgb: 0xF3F6FD); accent = Color(rgb: 0x2867D9); ink = Color(rgb: 0x17263F)
+            good = Color(rgb: 0x3FA35B); warm = Color(rgb: 0xF4C9A8); surface = .white
+        }
+    }
 }
 
 struct WindowLoadingCard: View {
     let detail: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @StateObject private var pick = WindowLoadingPick()
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
+        let ink = Ink(dark: colorScheme == .dark)
+        VStack(alignment: .leading, spacing: 0) {
             TimelineView(.animation(paused: reduceMotion)) { timeline in
-                Canvas { context, size in
-                    let t = reduceMotion ? stillTime : CGFloat(timeline.date.timeIntervalSince(pick.start))
-                    let painter = Painter(g: context, w: size.width, h: size.height, t: t)
-                    switch pick.scene {
-                    case 0: painter.boat()
-                    case 1: painter.sonar()
-                    case 2: painter.hours()
-                    case 3: painter.lighthouse()
-                    case 4: painter.school()
-                    default: painter.tideGauge()
-                    }
-                    // A shade along the bottom keeps the caption readable over every scene.
-                    let shade: CGFloat = 74
-                    painter.rect(CGRect(x: 0, y: size.height - shade, width: size.width, height: shade),
-                                 painter.vertical([.clear, Palette.night.opacity(0.8)], from: size.height - shade, to: size.height))
-                }
+                let t = reduceMotion ? stillTime : CGFloat(timeline.date.timeIntervalSince(pick.start))
+                WindowLoadingArt(scene: pick.scene, t: t, ink: ink, moving: !reduceMotion)
             }
             TimelineView(.periodic(from: pick.start, by: captionSeconds)) { timeline in
                 let step = Int(max(0, timeline.date.timeIntervalSince(pick.start)) / captionSeconds) % captions.count
-                ZStack(alignment: .bottomLeading) {
-                    if pick.scene == 0 {
-                        HStack(spacing: 5) {
-                            ForEach(Array(chips.enumerated()), id: \.offset) { index, name in
-                                let on = index <= step
-                                Text(name).font(.system(size: 11, weight: .medium))
-                                    .foregroundStyle(on ? Palette.night : Palette.chipText)
-                                    .padding(.horizontal, 8).padding(.vertical, 2)
-                                    .background(Capsule().fill(on ? Palette.foam : .clear))
-                                    .overlay(Capsule().stroke(on ? Palette.foam : .white.opacity(0.3), lineWidth: 0.6))
-                            }
-                        }
-                        .padding(12)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(captions[step]).font(.callout.weight(.semibold)).foregroundStyle(.white).lineLimit(1)
-                            .id(step).transition(.opacity)
-                        Text(detail).font(.caption).foregroundStyle(Palette.foam).lineLimit(1)
-                    }
-                    .padding(.horizontal, 16).padding(.vertical, 12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: step)
+                WindowLoadingCaption(caption: captions[step], step: step, detail: detail)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: step)
             }
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: 180)
-        .background(Palette.night)
+        .background(CatchCheckColor.surface)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
 
-/// Fixed star positions: share of width, share of the sky's height, radius, twinkle offset.
-private let stars: [(x: CGFloat, y: CGFloat, r: CGFloat, offset: CGFloat)] = [
-    (0.08, 0.14, 1.2, 0.0), (0.22, 0.40, 0.9, 0.8), (0.38, 0.10, 1.1, 1.9), (0.55, 0.30, 0.8, 2.7), (0.64, 0.08, 1.3, 3.5),
-    (0.92, 0.22, 1.0, 4.2), (0.30, 0.62, 0.8, 5.0), (0.86, 0.55, 0.9, 5.7), (0.47, 0.50, 0.7, 1.3),
-]
-/// Fishing spots on the sonar (share of its diameter across and down); the fifth is the best one.
-private let spots: [(x: CGFloat, y: CGFloat)] = [(0.30, 0.40), (0.70, 0.25), (0.20, 0.68), (0.80, 0.60), (0.58, 0.74), (0.45, 0.18), (0.86, 0.36)]
+/// The scene, and the thin line that runs along under it while the search works.
+private struct WindowLoadingArt: View {
+    let scene: Int
+    let t: CGFloat
+    let ink: Ink
+    let moving: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Canvas { context, size in
+                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(ink.backdrop))
+                let painter = Painter(g: context, w: size.width, h: size.height, t: t, ink: ink)
+                switch scene {
+                case 0: painter.boat()
+                case 1: painter.sonar()
+                case 2: painter.hours()
+                case 3: painter.lighthouse()
+                case 4: painter.school()
+                default: painter.tideGauge()
+                }
+            }
+            .frame(height: 112)
+            Canvas { context, size in
+                context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(ink.ink.opacity(0.06)))
+                if moving {
+                    let run = (t * 0.45).truncatingRemainder(dividingBy: 1)
+                    context.fill(Path(CGRect(x: (run * 1.3 - 0.3) * size.width, y: 0, width: size.width * 0.3, height: size.height)),
+                                 with: .color(ink.accent.opacity(0.55)))
+                }
+            }
+            .frame(height: 2)
+        }
+    }
+}
+
+private struct WindowLoadingCaption: View {
+    let caption: String
+    let step: Int
+    let detail: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            // Stacked so the old caption fades out in the same place the new one fades in.
+            ZStack(alignment: .leading) {
+                Text(caption).font(.callout.weight(.semibold)).foregroundStyle(CatchCheckColor.navy).lineLimit(1)
+                    .id(step).transition(.opacity)
+            }
+            Text(detail).font(.caption).foregroundStyle(CatchCheckColor.tileText).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 14)
+    }
+}
+
+/// Fishing spots on the sonar (share of its radius across and down); the fifth is the best one.
+private let spots: [(x: CGFloat, y: CGFloat)] = [(-0.5, -0.3), (0.4, -0.5), (0.6, 0.3), (-0.3, 0.55), (0.12, 0.22), (-0.72, 0.2), (0.78, -0.12)]
 /// Each fish's place in the school: offset across, offset down and size.
 private let schoolOfFish: [(x: CGFloat, y: CGFloat, length: CGFloat)] = [
-    (0, 0, 19), (-9, 13, 15), (8, -13, 15), (-4, -3, 14), (12, 9, 13), (-12, -10, 14), (3, 17, 13), (-7, 6, 15), (9, -6, 13),
-    (-3, 12, 14), (6, 3, 13), (-10, -15, 13),
+    (0, 0, 17), (-9, 11, 13), (8, -11, 13), (-4, -3, 12), (12, 8, 11), (-12, -9, 12), (3, 14, 11), (-7, 5, 13), (9, -5, 11), (-3, 10, 12),
 ]
-/// Kelp strands: share of width and height.
-private let kelp: [(x: CGFloat, tall: CGFloat)] = [(0.05, 92), (0.11, 70), (0.88, 98), (0.95, 66), (0.82, 54)]
-private let tau = CGFloat.pi * 2
+/// Kelp strands: share of width, and height.
+private let kelp: [(x: CGFloat, tall: CGFloat)] = [(0.05, 70), (0.11, 52), (0.9, 76), (0.96, 50)]
 
 /// Draws the six scenes; the same shapes, sizes and timing as Android's `WindowLoadingScene.kt`.
 private struct Painter {
@@ -147,335 +145,279 @@ private struct Painter {
     let w: CGFloat
     let h: CGFloat
     let t: CGFloat
+    let ink: Ink
 
-    // MARK: Drawing helpers
+    func fill(_ path: Path, _ color: Color) { g.fill(path, with: .color(color)) }
 
-    func rect(_ r: CGRect, _ shading: GraphicsContext.Shading) { g.fill(Path(r), with: shading) }
-    func circle(_ c: CGPoint, _ r: CGFloat, _ shading: GraphicsContext.Shading) { g.fill(Path(ellipseIn: oval(c, r)), with: shading) }
-    func ring(_ c: CGPoint, _ r: CGFloat, _ color: Color, _ width: CGFloat) { g.stroke(Path(ellipseIn: oval(c, r)), with: .color(color), lineWidth: width) }
-    func oval(_ c: CGPoint, _ r: CGFloat) -> CGRect { CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2) }
-    func line(_ a: CGPoint, _ b: CGPoint, _ color: Color, _ width: CGFloat, round: Bool = false, dash: [CGFloat] = []) {
-        var path = Path(); path.move(to: a); path.addLine(to: b)
-        g.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: round ? .round : .butt, dash: dash))
-    }
-    func polygon(_ points: [CGPoint], _ shading: GraphicsContext.Shading) {
-        var path = Path(); path.addLines(points); path.closeSubpath(); g.fill(path, with: shading)
-    }
-    func vertical(_ colors: [Color], from: CGFloat, to: CGFloat) -> GraphicsContext.Shading {
-        .linearGradient(Gradient(colors: colors), startPoint: CGPoint(x: 0, y: from), endPoint: CGPoint(x: 0, y: to))
-    }
-    func glow(_ c: CGPoint, _ r: CGFloat, _ stops: [Gradient.Stop]) -> GraphicsContext.Shading {
-        .radialGradient(Gradient(stops: stops), center: c, startRadius: 0, endRadius: r)
-    }
-    /// The same painter, turned by `angle` about `pivot`.
-    func turned(_ angle: Angle, about pivot: CGPoint) -> Painter {
-        var c = g
-        c.translateBy(x: pivot.x, y: pivot.y); c.rotate(by: angle); c.translateBy(x: -pivot.x, y: -pivot.y)
-        return Painter(g: c, w: w, h: h, t: t)
+    func stroke(_ path: Path, _ color: Color, _ width: CGFloat, round: Bool = false) {
+        g.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: round ? .round : .butt, lineJoin: .round))
     }
 
-    func starField(bottom: CGFloat, strength: CGFloat = 1) {
-        for star in stars {
-            let twinkle = 0.35 + 0.5 * pow(sin(t * 1.7 + star.offset), 2)
-            circle(CGPoint(x: star.x * w, y: star.y * bottom), star.r, .color(.white.opacity(twinkle * strength)))
+    func line(_ a: CGPoint, _ b: CGPoint, _ color: Color, _ width: CGFloat, round: Bool = false) {
+        stroke(Path { $0.move(to: a); $0.addLine(to: b) }, color, width, round: round)
+    }
+
+    func circle(_ c: CGPoint, _ r: CGFloat) -> Path { Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)) }
+
+    /// Part of a circle from `a0` to `a1` (radians, clockwise from three o'clock, as Android's drawArc): a wedge closed
+    /// to the centre, or the open curve.
+    func arc(_ c: CGPoint, _ r: CGFloat, _ a0: CGFloat, _ a1: CGFloat, wedge: Bool) -> Path {
+        Path { p in
+            if wedge { p.move(to: c) }
+            for i in 0...32 {
+                let a = a0 + (a1 - a0) * CGFloat(i) / 32
+                let point = CGPoint(x: c.x + r * cos(a), y: c.y + r * sin(a))
+                if i == 0 && !wedge { p.move(to: point) } else { p.addLine(to: point) }
+            }
+            if wedge { p.closeSubpath() }
         }
     }
 
-    func dawnSky(horizon: CGFloat) {
-        rect(CGRect(x: 0, y: 0, width: w, height: horizon + 2),
-             .linearGradient(Gradient(stops: [.init(color: Palette.night, location: 0), .init(color: Palette.skyMid, location: 0.65),
-                                              .init(color: Palette.dawn, location: 1)]),
-                             startPoint: .zero, endPoint: CGPoint(x: 0, y: horizon)))
+    /// The same painter, turned by `angle` radians about `center`.
+    func turned(_ angle: CGFloat, about center: CGPoint) -> Painter {
+        var c = g
+        c.translateBy(x: center.x, y: center.y)
+        c.rotate(by: .radians(angle))
+        c.translateBy(x: -center.x, y: -center.y)
+        return Painter(g: c, w: w, h: h, t: t, ink: ink)
     }
 
-    /// A band of sea whose top edge rolls along `baseline`.
-    func swell(_ baseline: CGFloat, _ amplitude: CGFloat, _ wavelength: CGFloat, _ phase: CGFloat, _ shading: GraphicsContext.Shading) {
-        var path = Path()
-        path.move(to: CGPoint(x: 0, y: h))
+    /// The same painter, drawing only inside `path`.
+    func clipped(to path: Path) -> Painter {
+        var c = g
+        c.clip(to: path)
+        return Painter(g: c, w: w, h: h, t: t, ink: ink)
+    }
+
+    /// The outline of a band of sea rolling along `baseline`; with `fill` the sea under it is tinted too.
+    func sea(_ baseline: CGFloat, _ amplitude: CGFloat, _ wavelength: CGFloat, _ phase: CGFloat, line color: Color, fill tint: Color?,
+             width: CGFloat = 1.2) {
+        var edge = Path()
         var x: CGFloat = 0
         while x <= w + 6 {
-            path.addLine(to: CGPoint(x: x, y: baseline + amplitude * sin(x / wavelength * tau + phase)))
+            let point = CGPoint(x: x, y: baseline + amplitude * sin(x / wavelength * tau + phase))
+            if x == 0 { edge.move(to: point) } else { edge.addLine(to: point) }
             x += 6
         }
-        path.addLine(to: CGPoint(x: w, y: h))
-        path.closeSubpath()
-        g.fill(path, with: shading)
-    }
-
-    /// A small fish facing `heading` (radians, 0 = right), its tail swinging by `wag`.
-    func fish(_ c: CGPoint, _ length: CGFloat, _ heading: CGFloat, _ color: Color, _ wag: CGFloat) {
-        let p = turned(.radians(heading), about: c)
-        p.g.fill(Path(ellipseIn: CGRect(x: c.x - length * 0.5, y: c.y - length * 0.22, width: length, height: length * 0.44)), with: .color(color))
-        p.polygon([CGPoint(x: c.x - length * 0.38, y: c.y), CGPoint(x: c.x - length * 0.8, y: c.y - length * 0.28 + wag),
-                   CGPoint(x: c.x - length * 0.8, y: c.y + length * 0.28 + wag)], .color(color))
-        p.circle(CGPoint(x: c.x + length * 0.27, y: c.y - length * 0.05), length * 0.055, .color(Palette.night))
-    }
-
-    func bubbles(from: CGFloat, rise: CGFloat) {
-        for i in 0..<5 {
-            let q = (t * 0.18 + CGFloat(i) * 0.21).truncatingRemainder(dividingBy: 1)
-            ring(CGPoint(x: w * (0.15 + CGFloat(i) * 0.18) + 4 * sin(q * 9 + CGFloat(i)), y: from - q * rise),
-                 1.5 + CGFloat(i % 2), .white.opacity(0.5 * (1 - q)), 1)
+        if let tint {
+            var body = edge
+            body.addLine(to: CGPoint(x: w + 6, y: h))
+            body.addLine(to: CGPoint(x: 0, y: h))
+            body.closeSubpath()
+            fill(body, tint)
         }
+        stroke(edge, color, width)
     }
 
-    /// A four-pointed glint.
-    func sparkle(_ c: CGPoint, _ r: CGFloat) {
-        let i = r * 0.28
-        polygon([CGPoint(x: c.x, y: c.y - r), CGPoint(x: c.x + i, y: c.y - i), CGPoint(x: c.x + r, y: c.y), CGPoint(x: c.x + i, y: c.y + i),
-                 CGPoint(x: c.x, y: c.y + r), CGPoint(x: c.x - i, y: c.y + i), CGPoint(x: c.x - r, y: c.y), CGPoint(x: c.x - i, y: c.y - i)],
-                .color(Palette.sunCore))
+    /// A small fish facing `heading` (radians, 0 = right).
+    func fish(_ c: CGPoint, _ length: CGFloat, _ heading: CGFloat, _ color: Color, wag: CGFloat) {
+        let p = turned(heading, about: c)
+        p.fill(Path(ellipseIn: CGRect(x: c.x - length * 0.5, y: c.y - length * 0.22, width: length, height: length * 0.44)), color)
+        p.fill(Path { tail in
+            tail.move(to: CGPoint(x: c.x - length * 0.38, y: c.y))
+            tail.addLine(to: CGPoint(x: c.x - length * 0.8, y: c.y - length * 0.28 + wag))
+            tail.addLine(to: CGPoint(x: c.x - length * 0.8, y: c.y + length * 0.28 + wag))
+            tail.closeSubpath()
+        }, color)
     }
 
-    // MARK: Scenes
-
-    /// A boat bobbing at dawn, its line running down to a float that dips now and then, and a fish swimming past below.
+    /// A boat on a calm sea at sunrise, its line running to a float that dips now and then, and a fish passing below.
     func boat() {
-        let horizon = h * 0.45
-        dawnSky(horizon: horizon)
-        starField(bottom: horizon * 0.6, strength: 0.6)
-        let sun = CGPoint(x: w * 0.76, y: horizon)
-        let sunRadius = 46 * (1 + 0.05 * sin(t * 1.3))
-        circle(sun, sunRadius, glow(sun, sunRadius, [.init(color: Palette.sunCore, location: 0), .init(color: Palette.sunGlow, location: 0.4),
-                                                     .init(color: Palette.dawn.opacity(0), location: 1)]))
-        swell(horizon - 2, 3, w / 1.4, t * 0.9, .color(Palette.waveBack))
+        let horizon = h * 0.55
+        fill(arc(CGPoint(x: w * 0.76, y: horizon), 26, .pi, tau, wedge: true), ink.warm.opacity(0.45))
+        sea(horizon, 3, w / 1.4, t * 0.7, line: ink.accent.opacity(0.35), fill: ink.accent.opacity(0.08))
 
-        let boat = CGPoint(x: w * 0.34, y: horizon + 6 + 4 * sin(t * 1.6))
-        let tilt = 3.5 * sin(t * 1.6 + 0.6)
-        let tilted = turned(.degrees(Double(tilt)), about: boat)
-        tilted.polygon([CGPoint(x: boat.x - 26, y: boat.y - 6), CGPoint(x: boat.x + 26, y: boat.y - 6), CGPoint(x: boat.x + 18, y: boat.y + 6),
-                        CGPoint(x: boat.x - 20, y: boat.y + 6)], .color(Palette.hull))
-        tilted.rect(CGRect(x: boat.x - 26, y: boat.y - 8, width: 52, height: 3), .color(Palette.bobber))
-        tilted.rect(CGRect(x: boat.x - 10, y: boat.y - 18, width: 12, height: 12), .color(Palette.cabin))
-        tilted.line(CGPoint(x: boat.x + 8, y: boat.y - 8), CGPoint(x: boat.x + 34, y: boat.y - 32), Palette.cabin, 1.4, round: true)
-        let angle = tilt / 180 * .pi
-        let tip = CGPoint(x: boat.x + 34 * cos(angle) + 32 * sin(angle), y: boat.y + 34 * sin(angle) - 32 * cos(angle))
-        let dip = pow(max(0, sin(t * 0.9)), 8) * 5
-        let bob = CGPoint(x: w * 0.6, y: horizon + 14 + 3 * sin(t * 1.6 + 1) + dip)
-        var cast = Path()
-        cast.move(to: tip)
-        cast.addCurve(to: CGPoint(x: bob.x, y: bob.y - 2), control1: CGPoint(x: tip.x + 20, y: tip.y), control2: CGPoint(x: bob.x - 4, y: tip.y + 4))
-        g.stroke(cast, with: .color(.white.opacity(0.55)), lineWidth: 0.8)
-        swell(horizon + 10, 5, w / 1.1, -t * 1.2 + 1.2, .color(Palette.waveMid))
-        let floatCenter = CGPoint(x: bob.x, y: bob.y - 2)
-        circle(floatCenter, 3.5, .color(.white))
-        var top = g
-        top.clip(to: Path(CGRect(x: bob.x - 4, y: bob.y - 6, width: 8, height: 4)))
-        top.fill(Path(ellipseIn: oval(floatCenter, 3.5)), with: .color(Palette.bobber))
-        swell(horizon + 24, 4, w / 0.9, t * 0.8 + 2.4, vertical([Palette.water, Palette.deep], from: horizon + 20, to: h))
-        line(CGPoint(x: bob.x, y: bob.y + 2), CGPoint(x: bob.x, y: h * 0.7), .white.opacity(0.25), 1, dash: [2, 3])
-        let swim = (t * 0.12).truncatingRemainder(dividingBy: 1)
-        fish(CGPoint(x: -30 + swim * (w + 60), y: h * 0.64 + 5 * sin(t * 2)), 22, 0, Palette.foam, 2 * sin(t * 10))
-        bubbles(from: h - 26, rise: 64)
-    }
-
-    /// A fish-finder sonar sweeping round, nearby spots pinging as the beam passes.
-    func sonar() {
-        rect(CGRect(x: 0, y: 0, width: w, height: h), vertical([Palette.water, Palette.deep], from: 0, to: h))
-        let c = CGPoint(x: w / 2, y: h * 0.4)
-        let radius = h * 0.34
-        circle(c, radius, .color(Palette.night.opacity(0.35)))
-        for i in 1...3 { ring(c, radius * CGFloat(i) / 3, Palette.foam.opacity(0.18), 1) }
-        line(CGPoint(x: c.x - radius, y: c.y), CGPoint(x: c.x + radius, y: c.y), Palette.foam.opacity(0.14), 1)
-        line(CGPoint(x: c.x, y: c.y - radius), CGPoint(x: c.x, y: c.y + radius), Palette.foam.opacity(0.14), 1)
-        // A ring spreading out from the boat once a turn.
-        let ping = (t * 1.5 / tau).truncatingRemainder(dividingBy: 1)
-        ring(c, radius * ping, Palette.sonar.opacity(0.35 * (1 - ping)), 1.5)
-
-        let sweep = (t * 1.5).truncatingRemainder(dividingBy: tau)
-        circle(c, radius, .conicGradient(Gradient(stops: [.init(color: Palette.sonar.opacity(0), location: 0),
-                                                         .init(color: Palette.sonar.opacity(0), location: 0.72),
-                                                         .init(color: Palette.sonar.opacity(0.38), location: 1)]),
-                                         center: c, angle: .radians(Double(sweep))))
-        line(c, CGPoint(x: c.x + radius * cos(sweep), y: c.y + radius * sin(sweep)), Palette.sonar, 1.5, round: true)
-        for (i, spot) in spots.enumerated() {
-            let p = CGPoint(x: c.x - radius + spot.x * 2 * radius * 0.95, y: c.y - radius + spot.y * 2 * radius * 0.95)
-            let bearing = (atan2(p.y - c.y, p.x - c.x) + tau).truncatingRemainder(dividingBy: tau)
-            let behind = (sweep - bearing + tau).truncatingRemainder(dividingBy: tau)
-            let lit = max(0, 1 - behind / 2.2)
-            if lit > 0 { ring(p, 3 + (1 - lit) * 10, Palette.sonar.opacity(lit * 0.8), 1) }
-            let best = i == 4
-            circle(p, best ? 3.5 : 2.5, .color(best && lit > 0.2 ? Palette.sunGlow.opacity(0.5 + lit / 2) : Palette.foam.opacity(0.25 + lit * 0.75)))
+        let boat = CGPoint(x: w * 0.32, y: horizon + 2 + 3 * sin(t * 1.4))
+        let angle = 3 * sin(t * 1.4 + 0.6) / 180 * .pi
+        let deck = turned(angle, about: boat)
+        let hull = Path { p in
+            p.move(to: CGPoint(x: boat.x - 22, y: boat.y - 5)); p.addLine(to: CGPoint(x: boat.x + 22, y: boat.y - 5))
+            p.addLine(to: CGPoint(x: boat.x + 15, y: boat.y + 5)); p.addLine(to: CGPoint(x: boat.x - 17, y: boat.y + 5)); p.closeSubpath()
         }
-        circle(c, 3, .color(.white))
+        deck.fill(hull, ink.surface)
+        deck.stroke(hull, ink.ink, 1.3)
+        deck.stroke(Path(CGRect(x: boat.x - 8, y: boat.y - 14, width: 10, height: 9)), ink.ink, 1.3)
+        deck.line(CGPoint(x: boat.x + 6, y: boat.y - 6), CGPoint(x: boat.x + 28, y: boat.y - 26), ink.ink, 1.3, round: true)
+        let tip = CGPoint(x: boat.x + 28 * cos(angle) + 26 * sin(angle), y: boat.y + 28 * sin(angle) - 26 * cos(angle))
+        let dip = pow(max(0, sin(t * 0.9)), 8) * 4
+        let bob = CGPoint(x: w * 0.6, y: horizon + 10 + 2 * sin(t * 1.4 + 1) + dip)
+        stroke(Path { p in
+            p.move(to: tip)
+            p.addCurve(to: CGPoint(x: bob.x, y: bob.y - 3), control1: CGPoint(x: tip.x + 18, y: tip.y), control2: CGPoint(x: bob.x - 6, y: tip.y + 4))
+        }, ink.ink.opacity(0.35), 0.8)
+        sea(horizon + 10, 4, w / 1.1, -t * 0.9, line: ink.accent.opacity(0.25), fill: ink.accent.opacity(0.10), width: 1)
+        let float = CGPoint(x: bob.x, y: bob.y - 2)
+        fill(arc(float, 3, .pi, tau, wedge: true), ink.accent)
+        stroke(arc(float, 3, 0, .pi, wedge: false), ink.accent, 1)
+        sea(horizon + 24, 3, w / 0.9, t * 0.6, line: ink.accent.opacity(0.18), fill: ink.accent.opacity(0.10), width: 1)
+        let swim = (t * 0.1).truncatingRemainder(dividingBy: 1)
+        fish(CGPoint(x: -20 + swim * (w + 40), y: h - 13 + 2 * sin(t * 2)), 20, 0, ink.accent.opacity(0.45), wag: 1.5 * sin(t * 9))
     }
 
-    /// The day's hours as bars rippling like a forecast chart, a scanner sweeping across, and the best hours turning gold.
+    /// A fish-finder sonar sweeping round; nearby spots light up as the beam passes, the best one in green.
+    func sonar() {
+        let c = CGPoint(x: w / 2, y: h / 2)
+        let r = h * 0.4
+        for i in 1...3 { stroke(circle(c, r * CGFloat(i) / 3), ink.accent.opacity(0.18), 1) }
+        let sweep = (t * 1.2).truncatingRemainder(dividingBy: tau)
+        g.fill(circle(c, r), with: .conicGradient(Gradient(stops: [
+            .init(color: ink.accent.opacity(0), location: 0), .init(color: ink.accent.opacity(0), location: 0.72),
+            .init(color: ink.accent.opacity(0.16), location: 1),
+        ]), center: c, angle: .radians(sweep)))
+        line(c, CGPoint(x: c.x + r * cos(sweep), y: c.y + r * sin(sweep)), ink.accent.opacity(0.7), 1.3, round: true)
+        for (i, spot) in spots.enumerated() {
+            let p = CGPoint(x: c.x + spot.x * r, y: c.y + spot.y * r)
+            let bearing = (atan2(p.y - c.y, p.x - c.x) + tau).truncatingRemainder(dividingBy: tau)
+            let lit = max(0, 1 - (sweep - bearing + tau).truncatingRemainder(dividingBy: tau) / 2)
+            fill(circle(p, 2.6), i == 4 && lit > 0.2 ? ink.good.opacity(0.4 + lit * 0.6) : ink.accent.opacity(0.25 + lit * 0.6))
+        }
+        fill(circle(c, 2.5), ink.ink)
+    }
+
+    /// The day's hours as bars rippling like a forecast chart; a scanner passes and the best hours fill in.
     func hours() {
-        rect(CGRect(x: 0, y: 0, width: w, height: h), vertical([Palette.night, Palette.skyMid], from: 0, to: h))
         let n = 16, best = 10
         let pad: CGFloat = 16
         let barWidth = (w - pad * 2) / CGFloat(n)
-        let base = h * 0.64
-        let tallest = base - 26
-        let scan = pad + (t * 0.35).truncatingRemainder(dividingBy: 1.25) * (w - pad * 2)
+        let base = h - 14
+        let tallest = h - 30
+        let scan = pad + (t * 0.32).truncatingRemainder(dividingBy: 1.25) * (w - pad * 2)
         let found = scan > pad + CGFloat(best) * barWidth
-        line(CGPoint(x: pad, y: base + 3), CGPoint(x: w - pad, y: base + 3), Palette.foam.opacity(0.25), 1)
         for i in 0..<n {
-            let x = CGFloat(i)
-            let boost: CGFloat = (best..<best + 3).contains(i) ? 0.25 : 0
-            let value = 0.35 + 0.28 * sin(x * 0.7 + t * 1.4) + 0.18 * sin(x * 1.9 - t) + boost
-            let height = max(8, min(1, value) * tallest)
-            let left = pad + x * barWidth + 2
-            let near = max(0, 1 - abs(left + barWidth / 2 - scan) / 30)
-            let color = found && boost > 0 ? Palette.sunGlow : Palette.bar.opacity(0.45 + near * 0.5)
-            g.fill(Path(roundedRect: CGRect(x: left, y: base - height, width: barWidth - 4, height: height), cornerRadius: 3), with: .color(color))
-        }
-        if found {
-            let left = pad + CGFloat(best) * barWidth - 1
-            g.stroke(Path(roundedRect: CGRect(x: left, y: 14, width: barWidth * 3 + 2, height: base - 8), cornerRadius: 6),
-                     with: .color(Palette.sunCore), lineWidth: 1.5)
-            sparkle(CGPoint(x: left + barWidth * 1.5, y: 14), 4 + 1.5 * sin(t * 6))
-        }
-        if scan < w - pad {
-            rect(CGRect(x: scan - 12, y: 10, width: 24, height: base - 4), .color(Palette.foam.opacity(0.16)))
-            rect(CGRect(x: scan - 0.75, y: 10, width: 1.5, height: base - 4), .color(Palette.foam))
-        }
-    }
-
-    /// A lighthouse on a headland at night, its beam turning across the sea under a full moon.
-    func lighthouse() {
-        let horizon = h * 0.56
-        rect(CGRect(x: 0, y: 0, width: w, height: horizon + 2), vertical([Palette.night, Palette.skyMid], from: 0, to: horizon))
-        starField(bottom: horizon)
-        let moon = CGPoint(x: w * 0.84, y: h * 0.2)
-        circle(moon, 26, glow(moon, 26, [.init(color: Palette.foam.opacity(0.35), location: 0), .init(color: Palette.foam.opacity(0), location: 1)]))
-        circle(moon, 9, .color(Palette.moon))
-        circle(CGPoint(x: moon.x - 3, y: moon.y - 2), 2, .color(Palette.crater))
-        circle(CGPoint(x: moon.x + 3, y: moon.y + 3), 1.4, .color(Palette.crater))
-
-        let tower = w * 0.17
-        let lamp = CGPoint(x: tower, y: horizon - 58)
-        // The beam turns: long when it points across the sea, a flash when it faces us.
-        let turn = t * 1.1
-        let reach = sin(turn)
-        let direction: CGFloat = reach >= 0 ? 1 : -1
-        let length = abs(reach) * w * 1.05
-        if length > 4 {
-            let end = lamp.x + direction * length
-            polygon([CGPoint(x: lamp.x, y: lamp.y - 2), CGPoint(x: end, y: lamp.y - 16 * abs(reach)), CGPoint(x: end, y: lamp.y + 24 * abs(reach)),
-                     CGPoint(x: lamp.x, y: lamp.y + 2)],
-                    .linearGradient(Gradient(colors: [Palette.beam.opacity(0.55), Palette.beam.opacity(0)]),
-                                    startPoint: CGPoint(x: lamp.x, y: 0), endPoint: CGPoint(x: end, y: 0)))
-        }
-        swell(horizon - 2, 2.5, w / 1.3, t * 0.7, .color(Palette.waveMid))
-        swell(horizon + 10, 4, w / 0.95, -t * 0.9 + 1, vertical([Palette.water, Palette.deep], from: horizon, to: h))
-        // The moon and the beam glinting on the water.
-        for i in 0..<5 {
-            let y = horizon + 8 + CGFloat(i) * 7
-            let half = (14 - CGFloat(i) * 2) * (0.7 + 0.3 * sin(t * 2 + CGFloat(i)))
-            line(CGPoint(x: moon.x - half, y: y), CGPoint(x: moon.x + half, y: y), Palette.moon.opacity(0.35 * (1 - CGFloat(i) / 6)), 2, round: true)
-        }
-        if reach > 0.2 {
-            let x = lamp.x + length * 0.75
-            line(CGPoint(x: x - 26, y: horizon + 6), CGPoint(x: x + 26, y: horizon + 6), Palette.beam.opacity(0.4 * reach), 2, round: true)
-        }
-        // Headland, tower and lamp.
-        var headland = Path()
-        headland.move(to: CGPoint(x: 0, y: horizon - 14))
-        headland.addCurve(to: CGPoint(x: w * 0.34, y: horizon + 6), control1: CGPoint(x: w * 0.08, y: horizon - 24), control2: CGPoint(x: w * 0.24, y: horizon - 22))
-        headland.addLine(to: CGPoint(x: w * 0.40, y: h)); headland.addLine(to: CGPoint(x: 0, y: h)); headland.closeSubpath()
-        g.fill(headland, with: .color(Palette.rock))
-        let baseY = horizon - 18
-        polygon([CGPoint(x: tower - 8, y: baseY), CGPoint(x: tower + 8, y: baseY), CGPoint(x: tower + 5.5, y: lamp.y + 6),
-                 CGPoint(x: tower - 5.5, y: lamp.y + 6)], .color(Palette.hull))
-        rect(CGRect(x: tower - 7.4, y: baseY - 14, width: 14.8, height: 6), .color(Palette.lighthouseRed))
-        rect(CGRect(x: tower - 6.4, y: baseY - 28, width: 12.8, height: 6), .color(Palette.lighthouseRed))
-        let facing = pow(max(0, cos(turn)), 3)
-        let lampGlow = 8 + 22 * facing
-        circle(lamp, lampGlow, glow(lamp, lampGlow, [.init(color: Palette.beam.opacity(0.9), location: 0), .init(color: Palette.beam.opacity(0), location: 1)]))
-        rect(CGRect(x: tower - 4, y: lamp.y - 3, width: 8, height: 8), .color(Palette.lantern))
-        polygon([CGPoint(x: tower - 6, y: lamp.y - 3), CGPoint(x: tower + 6, y: lamp.y - 3), CGPoint(x: tower, y: lamp.y - 10)], .color(Palette.rock))
-    }
-
-    /// Underwater: sunbeams through the surface, kelp swaying, a lure dangling and a school of fish weaving a figure of eight.
-    func school() {
-        rect(CGRect(x: 0, y: 0, width: w, height: h),
-             .linearGradient(Gradient(stops: [.init(color: Palette.waveBack, location: 0), .init(color: Palette.water, location: 0.45),
-                                              .init(color: Palette.deep, location: 1)]),
-                             startPoint: .zero, endPoint: CGPoint(x: 0, y: h)))
-        for i in 0..<4 {
             let k = CGFloat(i)
-            let x = w * (0.12 + k * 0.26) + 10 * sin(t * 0.5 + k)
-            polygon([CGPoint(x: x, y: 0), CGPoint(x: x + 26, y: 0), CGPoint(x: x + 70, y: h), CGPoint(x: x + 30, y: h)],
-                    .color(.white.opacity(0.07 + 0.05 * sin(t * 0.8 + k * 1.7))))
+            let boost: CGFloat = (best..<best + 3).contains(i) ? 0.2 : 0
+            let value = 0.35 + 0.25 * sin(k * 0.7 + t * 1.2) + 0.15 * sin(k * 1.9 - t) + boost
+            let height = max(6, min(1, value) * tallest)
+            let x = pad + k * barWidth + 2
+            let near = max(0, 1 - abs(x - scan) / 30)
+            let color = found && boost > 0 ? ink.accent.opacity(0.85) : ink.accent.opacity(0.14 + near * 0.25)
+            fill(Path(roundedRect: CGRect(x: x, y: base - height, width: barWidth - 4, height: height), cornerRadius: 3), color)
         }
-        line(CGPoint(x: 0, y: 3), CGPoint(x: w, y: 3), Palette.foam.opacity(0.35), 2)
+        if scan < w - pad { fill(Path(CGRect(x: scan - 0.5, y: 10, width: 1, height: base - 10)), ink.ink.opacity(0.35)) }
+    }
 
-        // The lure on its line.
-        let lure = CGPoint(x: w * 0.72 + 4 * sin(t * 0.9), y: h * 0.3 + 6 * sin(t * 1.3))
-        line(CGPoint(x: w * 0.72, y: 0), lure, .white.opacity(0.45), 0.8)
-        let wobble = turned(.degrees(Double(18 * sin(t * 3))), about: lure)
-        wobble.g.fill(Path(ellipseIn: CGRect(x: lure.x - 3, y: lure.y, width: 6, height: 11)), with: .color(Palette.sunGlow))
-        wobble.g.fill(Path(ellipseIn: CGRect(x: lure.x - 1.5, y: lure.y + 6, width: 3, height: 4)), with: .color(Palette.bobber))
+    /// A lighthouse on a headland at dusk, its beam turning across the sea, and the moon over the water.
+    func lighthouse() {
+        let horizon = h * 0.64
+        let moon = CGPoint(x: w * 0.84, y: h * 0.24)
+        fill(circle(moon, 8), ink.surface)
+        stroke(circle(moon, 8), ink.ink.opacity(0.3), 1.2)
 
-        // The school follows its leader round a figure of eight; the leader is gold.
-        let c = CGPoint(x: w / 2, y: h * 0.4)
-        let across = w * 0.3, down = h * 0.2
-        for (i, member) in schoolOfFish.enumerated() {
-            let p = t * 0.7 - CGFloat(i) * 0.045
-            let x = c.x + across * sin(p) + member.x
-            let y = c.y + down * sin(2 * p) + member.y
-            let heading = atan2(down * 2 * cos(2 * p), across * cos(p))
-            fish(CGPoint(x: x, y: y), member.length, heading,
-                 i == 0 ? Palette.sunGlow : Palette.foam.opacity(0.75 + 0.25 * sin(CGFloat(i))), 1.5 * sin(t * 12 + CGFloat(i)))
-        }
-
-        // Kelp swaying up from the bottom on both sides.
-        for (i, strand) in kelp.enumerated() {
-            var path = Path()
-            path.move(to: CGPoint(x: w * strand.x, y: h))
-            for seg in 1...8 {
-                let k = CGFloat(seg) / 8
-                path.addLine(to: CGPoint(x: w * strand.x + sin(t * 1.2 + CGFloat(i) + CGFloat(seg) * 0.45) * k * 10, y: h - k * strand.tall))
+        let tower = w * 0.18
+        let lamp = CGPoint(x: tower, y: horizon - 46)
+        // The beam turns: long when it points across the sea, a glow when it faces us.
+        let reach = sin(t)
+        let length = abs(reach) * w * 0.95
+        if length > 4 {
+            let end = lamp.x + (reach >= 0 ? 1 : -1) * length
+            let beam = Path { p in
+                p.move(to: CGPoint(x: lamp.x, y: lamp.y - 1.5)); p.addLine(to: CGPoint(x: end, y: lamp.y - 12 * abs(reach)))
+                p.addLine(to: CGPoint(x: end, y: lamp.y + 16 * abs(reach))); p.addLine(to: CGPoint(x: lamp.x, y: lamp.y + 1.5)); p.closeSubpath()
             }
-            g.stroke(path, with: .color(Palette.kelp.opacity(0.85)), style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+            g.fill(beam, with: .linearGradient(Gradient(colors: [ink.warm.opacity(0.55), ink.warm.opacity(0)]),
+                                               startPoint: lamp, endPoint: CGPoint(x: end, y: lamp.y)))
         }
-        bubbles(from: h - 30, rise: 90)
+        sea(horizon, 2.5, w / 1.2, t * 0.6, line: ink.accent.opacity(0.35), fill: ink.accent.opacity(0.08))
+        for i in 0..<3 {
+            let k = CGFloat(i)
+            let y = horizon + 10 + k * 7
+            let half = (12 - k * 3) * (0.75 + 0.25 * sin(t * 1.6 + k))
+            line(CGPoint(x: moon.x - half, y: y), CGPoint(x: moon.x + half, y: y), ink.accent.opacity(0.25), 1.2, round: true)
+        }
+        fill(Path { p in
+            p.move(to: CGPoint(x: 0, y: horizon - 10))
+            p.addCurve(to: CGPoint(x: w * 0.36, y: horizon + 6), control1: CGPoint(x: w * 0.08, y: horizon - 18), control2: CGPoint(x: w * 0.26, y: horizon - 16))
+            p.addLine(to: CGPoint(x: w * 0.42, y: h)); p.addLine(to: CGPoint(x: 0, y: h)); p.closeSubpath()
+        }, ink.ink.opacity(0.08))
+        let baseY = horizon - 13
+        let body = Path { p in
+            p.move(to: CGPoint(x: tower - 7, y: baseY)); p.addLine(to: CGPoint(x: tower + 7, y: baseY))
+            p.addLine(to: CGPoint(x: tower + 4.5, y: lamp.y + 5)); p.addLine(to: CGPoint(x: tower - 4.5, y: lamp.y + 5)); p.closeSubpath()
+        }
+        fill(body, ink.surface)
+        let stripes = clipped(to: body)
+        stripes.fill(Path(CGRect(x: tower - 8, y: baseY - 12, width: 16, height: 4.5)), ink.accent.opacity(0.45))
+        stripes.fill(Path(CGRect(x: tower - 8, y: baseY - 23, width: 16, height: 4.5)), ink.accent.opacity(0.45))
+        stroke(body, ink.ink, 1.2)
+        let facing = pow(max(0, cos(t)), 3)
+        if facing > 0.02 {
+            g.fill(circle(lamp, 18), with: .radialGradient(Gradient(colors: [ink.warm.opacity(0.7 * facing), ink.warm.opacity(0)]),
+                                                           center: lamp, startRadius: 0, endRadius: 18))
+        }
+        let lantern = CGRect(x: tower - 3.5, y: lamp.y - 2.5, width: 7, height: 7)
+        fill(Path(lantern), ink.warm)
+        stroke(Path(lantern), ink.ink, 1.2)
+        fill(Path { p in
+            p.move(to: CGPoint(x: tower - 5.5, y: lamp.y - 2.5)); p.addLine(to: CGPoint(x: tower + 5.5, y: lamp.y - 2.5))
+            p.addLine(to: CGPoint(x: tower, y: lamp.y - 8)); p.closeSubpath()
+        }, ink.ink)
+    }
+
+    /// Underwater: kelp swaying, a lure dangling, and a school of fish weaving a figure of eight behind its leader.
+    func school() {
+        for i in 0..<3 {
+            let k = CGFloat(i)
+            let x = w * (0.18 + k * 0.3) + 8 * sin(t * 0.5 + k)
+            fill(Path { p in
+                p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x + 22, y: 0))
+                p.addLine(to: CGPoint(x: x + 56, y: h)); p.addLine(to: CGPoint(x: x + 26, y: h)); p.closeSubpath()
+            }, ink.accent.opacity(0.04))
+        }
+        sea(5, 2, w / 1.5, t * 0.9, line: ink.accent.opacity(0.3), fill: nil, width: 1)
+
+        let lure = CGPoint(x: w * 0.72 + 3 * sin(t * 0.9), y: h * 0.32 + 5 * sin(t * 1.3))
+        line(CGPoint(x: w * 0.72, y: 6), lure, ink.ink.opacity(0.3), 0.8)
+        turned(16 * sin(t * 3) / 180 * .pi, about: lure).fill(Path(ellipseIn: CGRect(x: lure.x - 2.5, y: lure.y, width: 5, height: 9)), ink.warm)
+
+        let c = CGPoint(x: w / 2, y: h * 0.5)
+        let across = w * 0.3, down = h * 0.22
+        for (i, f) in schoolOfFish.enumerated() {
+            let p = t * 0.6 - CGFloat(i) * 0.045
+            let heading = atan2(down * 2 * cos(2 * p), across * cos(p))
+            fish(CGPoint(x: c.x + across * sin(p) + f.x, y: c.y + down * sin(2 * p) + f.y), f.length, heading,
+                 i == 0 ? ink.accent.opacity(0.9) : ink.accent.opacity(0.38), wag: 1.2 * sin(t * 10 + CGFloat(i)))
+        }
+        for (i, strand) in kelp.enumerated() {
+            let path = Path { p in
+                p.move(to: CGPoint(x: w * strand.x, y: h))
+                for seg in 1...8 {
+                    let k = CGFloat(seg) / 8
+                    p.addLine(to: CGPoint(x: w * strand.x + sin(t * 1.1 + CGFloat(i) + CGFloat(seg) * 0.45) * k * 8, y: h - k * strand.tall))
+                }
+            }
+            stroke(path, ink.good.opacity(0.35), 4, round: true)
+        }
     }
 
     /// A round tide gauge filling and draining as the moon circles it, with a ring turning round the rim.
     func tideGauge() {
-        rect(CGRect(x: 0, y: 0, width: w, height: h), vertical([Palette.night, Palette.skyMid], from: 0, to: h))
-        starField(bottom: h * 0.8)
-        let c = CGPoint(x: w / 2, y: h * 0.4)
-        let radius = h * 0.29
+        let c = CGPoint(x: w / 2, y: h / 2)
+        let r = h * 0.32
         let orbit = t * 0.5
-        let moon = CGPoint(x: c.x + w * 0.3 * cos(orbit), y: c.y - h * 0.24 * sin(orbit))
-        let moonSize = 7 * (1 - 0.15 * sin(orbit))
+        let moon = CGPoint(x: c.x + w * 0.28 * cos(orbit), y: c.y - h * 0.3 * sin(orbit))
         func drawMoon() {
-            circle(moon, moonSize * 3, glow(moon, moonSize * 3, [.init(color: Palette.foam.opacity(0.3), location: 0), .init(color: Palette.foam.opacity(0), location: 1)]))
-            circle(moon, moonSize, .color(Palette.moon))
+            fill(circle(moon, 6), ink.surface)
+            stroke(circle(moon, 6), ink.ink.opacity(0.45), 1.2)
         }
         if sin(orbit) > 0 { drawMoon() }
 
         // High water twice for each turn of the moon.
         let level = 0.5 + 0.2 * cos(2 * orbit)
-        var inside = g
-        inside.clip(to: Path(ellipseIn: oval(c, radius)))
-        let gauge = Painter(g: inside, w: w, h: h, t: t)
-        gauge.circle(c, radius, .color(Palette.night.opacity(0.7)))
-        let surface = c.y + radius - level * 2 * radius
-        gauge.swell(surface - 2, 4, radius * 1.2, t * 2, .color(Palette.waveMid))
-        gauge.swell(surface + 3, 4, radius * 0.9, -t * 2.4 + 1, vertical([Palette.waveBack, Palette.water], from: surface, to: c.y + radius))
-        for i in 0..<4 {
-            let k = CGFloat(i)
-            let q = (t * 0.3 + k * 0.27).truncatingRemainder(dividingBy: 1)
-            let bottom = c.y + radius - 6
-            gauge.ring(CGPoint(x: c.x - radius * 0.4 + k * radius * 0.26 + 3 * sin(q * 8 + k), y: bottom - q * (bottom - surface)), 1.8,
-                       .white.opacity(0.5 * (1 - q)), 1)
-        }
-        ring(c, radius, Palette.foam.opacity(0.4), 2)
+        let inside = clipped(to: circle(c, r))
+        inside.fill(circle(c, r), ink.surface)
+        let surface = c.y + r - level * 2 * r
+        inside.sea(surface - 2, 3, r * 1.2, t * 1.8, line: ink.accent.opacity(0.2), fill: ink.accent.opacity(0.07), width: 1)
+        inside.sea(surface + 2, 3, r * 0.9, -t * 2.2 + 1, line: ink.accent.opacity(0.5), fill: ink.accent.opacity(0.12), width: 1.2)
+        stroke(circle(c, r), ink.ink.opacity(0.2), 1.2)
         for i in 0..<24 {
             let a = CGFloat(i) / 24 * tau
-            let outer = radius + 9
-            let inner = outer - (i % 6 == 0 ? 5 : 3)
+            let outer = r + 8
+            let inner = outer - (i % 6 == 0 ? 4 : 2)
             line(CGPoint(x: c.x + inner * cos(a), y: c.y + inner * sin(a)), CGPoint(x: c.x + outer * cos(a), y: c.y + outer * sin(a)),
-                 Palette.foam.opacity(i % 6 == 0 ? 0.6 : 0.3), 1)
+                 ink.ink.opacity(0.2), 1)
         }
-        var arc = Path()
-        arc.addRelativeArc(center: c, radius: radius + 15, startAngle: .degrees(Double((t * 120).truncatingRemainder(dividingBy: 360))), delta: .degrees(70))
-        g.stroke(arc, with: .color(Palette.sonar), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        let start = (t * 110).truncatingRemainder(dividingBy: 360) / 180 * .pi
+        stroke(arc(c, r + 13, start, start + .pi / 3, wedge: false), ink.accent.opacity(0.8), 2.5, round: true)
         if sin(orbit) <= 0 { drawMoon() }
     }
 }

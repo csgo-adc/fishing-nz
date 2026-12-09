@@ -94,7 +94,7 @@ private fun moonRangeShort(range: TideRange) = when (range) {
             }
             if (s.originName == null) {
                 Text("Choose where you'll fish to see today's tide and weather.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedButton(onClick = onChoosePlace) { Text("Choose a place") }
+                TextButton(onClick = onChoosePlace, contentPadding = PaddingValues(0.dp)) { Text("Choose a place", fontWeight = FontWeight.SemiBold) }
             } else {
                 if (tide != null && tide.points.size > 1) {
                     TideSparkline(tide.points, nowMinute)

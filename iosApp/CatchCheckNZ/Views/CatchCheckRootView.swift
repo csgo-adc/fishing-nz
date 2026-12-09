@@ -33,6 +33,13 @@ enum CatchCheckColor {
     static let poorText = adaptive(0x9B2C1F, 0xF3A99F)
     static let tile = adaptive(0xEDF1F8, 0x223049)
     static let tileText = adaptive(0x536179, 0xB4C1D5)
+    // The outlook dot beside "Good", "Okay" or "Poor"; the same colours as Android.
+    static let goodDot = adaptive(0x3FA35B, 0x7FD39A)
+    static let cautionDot = adaptive(0xE09A2D, 0xF5C77A)
+    static let poorDot = adaptive(0xD6533F, 0xF3A99F)
+    // A selected choice: the accent blue, softened, as Android's selected chips and bottom bar.
+    static let selectedFill = adaptive(0xE5ECFF, 0x2A3A5C)
+    static let selectedText = adaptive(0x17367F, 0xDCE5FF)
 }
 
 private enum MoreDestination: String, Identifiable {
@@ -651,10 +658,15 @@ struct HomeView: View {
             WindowLoadingCard(detail: "Finding the best times \(vm.locationSummary.prefix(1).lowercased() + vm.locationSummary.dropFirst())…")
         } else if let best = vm.bestRecommendation {
             RecommendationCard(spot: best, showWhy: shouldShowWindowReason(best, among: vm.recommendations)) { vm.showingResults = true }
+            // A quiet link rather than another bordered button under the card.
             Button { vm.showingResults = true } label: {
-                Text(vm.recommendations.count == 1 ? "See this window" : "See all \(vm.recommendations.count) windows").frame(maxWidth: .infinity).padding(.vertical, 4)
+                HStack(spacing: 4) {
+                    Text(vm.recommendations.count == 1 ? "See this window" : "See all \(vm.recommendations.count) windows")
+                    Image(systemName: "chevron.right").font(.caption.weight(.semibold))
+                }
+                .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
             }
-            .buttonStyle(.bordered).tint(CatchCheckColor.accent)
+            .buttonStyle(.plain).foregroundStyle(CatchCheckColor.accent)
         } else if vm.planOrigin == nil {
             HomeNote(text: "Choose where you'll fish, and Home finds the best time.", action: "Choose a place") { showingPlace = true }
         } else if let error = vm.recommendationError ?? vm.recommendationLocationError {
@@ -737,7 +749,7 @@ private struct TodayCard: View {
             }
             if vm.planOrigin == nil {
                 Text("Choose where you'll fish to see today's tide and weather.").foregroundStyle(.secondary)
-                Button("Choose a place", action: choosePlace).buttonStyle(.bordered)
+                Button("Choose a place", action: choosePlace).font(.subheadline.weight(.semibold)).foregroundStyle(CatchCheckColor.accent)
             } else {
                 if let tide = vm.currentTide, tide.points.count > 1 {
                     TideSparkline(points: tide.points, nowMinute: nowMinute).frame(height: 64)
@@ -2535,16 +2547,16 @@ private struct WindowPlace: View {
     }
 }
 
-private func toneColors(_ tone: OutlookTone) -> (fill: Color, text: Color) {
+private func toneColors(_ tone: OutlookTone) -> (fill: Color, text: Color, dot: Color) {
     switch tone {
-    case .good: (CatchCheckColor.goodFill, CatchCheckColor.goodText)
-    case .caution: (CatchCheckColor.cautionFill, CatchCheckColor.cautionText)
-    case .poor: (CatchCheckColor.poorFill, CatchCheckColor.poorText)
-    case .unknown: (CatchCheckColor.tile, CatchCheckColor.tileText)
+    case .good: (CatchCheckColor.goodFill, CatchCheckColor.goodText, CatchCheckColor.goodDot)
+    case .caution: (CatchCheckColor.cautionFill, CatchCheckColor.cautionText, CatchCheckColor.cautionDot)
+    case .poor: (CatchCheckColor.poorFill, CatchCheckColor.poorText, CatchCheckColor.poorDot)
+    case .unknown: (CatchCheckColor.tile, CatchCheckColor.tileText, CatchCheckColor.outline)
     }
 }
 
-/// The day, the two-hour window in large type, and the coloured outlook badge.
+/// The day, the two-hour window in large type, and the outlook as a coloured dot and word.
 private struct WindowTimeHeader: View {
     let spot: Recommendation
     var body: some View {
@@ -2552,18 +2564,19 @@ private struct WindowTimeHeader: View {
         let mood = spot.windowMood
         let colors = toneColors(WindowHighlights.tone(mood.label))
         HStack(alignment: .top, spacing: 8) {
-            // The date and time are what a person plans around, so they take the accent colour.
+            // The time is what a person plans around, so it is the largest text; blue is kept for things to tap.
             VStack(alignment: .leading, spacing: 1) {
-                Label(when.day, systemImage: "calendar").font(.subheadline.weight(.semibold))
-                Text(when.hours).font(.title3.bold()).lineLimit(1).minimumScaleFactor(0.8)
+                Label(when.day, systemImage: "calendar").font(.subheadline.weight(.semibold)).foregroundStyle(CatchCheckColor.tileText)
+                Text(when.hours).font(.title3.bold()).foregroundStyle(CatchCheckColor.navy).lineLimit(1).minimumScaleFactor(0.8)
             }
-            .foregroundStyle(CatchCheckColor.accent)
             Spacer(minLength: 0)
-            Text("\(mood.emoji) \(mood.label)")
-                .font(.subheadline.weight(.semibold)).foregroundStyle(colors.text).lineLimit(1)
-                .padding(.horizontal, 10).padding(.vertical, 5)
-                .background(colors.fill, in: Capsule())
-                .accessibilityLabel("Window outlook: \(mood.label)")
+            HStack(spacing: 6) {
+                Circle().fill(colors.dot).frame(width: 8, height: 8)
+                Text(mood.label).font(.subheadline.weight(.semibold)).foregroundStyle(colors.text).lineLimit(1)
+            }
+            .padding(.top, 3)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Window outlook: \(mood.label)")
         }
     }
 }
@@ -2893,7 +2906,8 @@ private struct FishRuleValueRow: View {
 }
 struct Card<Content: View>: View { var background: Color = CatchCheckColor.surface; @ViewBuilder let content: Content; var body: some View { VStack(alignment: .leading, spacing: 10, content: { content }).padding(18).frame(maxWidth: .infinity, alignment: .leading).background(background, in: RoundedRectangle(cornerRadius: 18)) } }
 private struct Metric: View { let label: String; let value: String; var body: some View { VStack(alignment: .leading) { Text(label).font(.caption).foregroundStyle(.secondary); Text(value).bold().foregroundStyle(CatchCheckColor.navy) } } }
-struct ChoiceButton: ButtonStyle { let selected: Bool; func makeBody(configuration: Configuration) -> some View { configuration.label.padding(.horizontal, 12).padding(.vertical, 8).background(selected ? CatchCheckColor.accent : CatchCheckColor.surface, in: Capsule()).foregroundStyle(selected ? .white : CatchCheckColor.navy).overlay(Capsule().stroke(selected ? CatchCheckColor.accent : CatchCheckColor.outline, lineWidth: 1)).opacity(configuration.isPressed ? 0.7 : 1) } }
+/// A choice chip in the app's calm style: soft grey with no outline, pale accent blue when selected. Android: `Chips.kt`.
+struct ChoiceButton: ButtonStyle { let selected: Bool; func makeBody(configuration: Configuration) -> some View { configuration.label.padding(.horizontal, 12).padding(.vertical, 8).background(selected ? CatchCheckColor.selectedFill : CatchCheckColor.tile, in: RoundedRectangle(cornerRadius: 10)).foregroundStyle(selected ? CatchCheckColor.selectedText : CatchCheckColor.tileText).fontWeight(selected ? .semibold : .regular).opacity(configuration.isPressed ? 0.7 : 1) } }
 
 struct CameraPicker: UIViewControllerRepresentable {
     @Binding var image: UIImage?
