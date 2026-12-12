@@ -5,6 +5,41 @@
   },
   "releases": [
     {
+      "version": "1.0.85",
+      "build": 86,
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "notes": {
+        "en": [
+          "New Fishing skills guide under More: interactive step-by-step knots, NZ rigs, and fish care & safety guides with bookmarks and share links",
+          "Animated coastal scenes while fishing windows load, plus a calmer, more consistent look across cards and chips",
+          "Updated MPI fishing rules across New Zealand regions"
+        ],
+        "zh-Hans": [
+          "“更多”中新增“钓鱼技巧”：交互式逐步图解鱼结、新西兰钓组以及护鱼与安全指南，支持收藏与分享链接",
+          "查找钓鱼时段时显示海景动画，卡片与筛选标签视觉更柔和统一",
+          "更新新西兰各区域 MPI 渔业规则"
+        ],
+        "zh-Hant": [
+          "「更多」中新增「釣魚技巧」：互動式逐步圖解魚結、紐西蘭釣組以及護魚與安全指南，支援收藏與分享連結",
+          "尋找釣魚時段時顯示海景動畫，卡片與篩選標籤視覺更柔和統一",
+          "更新紐西蘭各區域 MPI 漁業規則"
+        ],
+        "ko": [
+          "더보기에 '낚시 기술' 추가: 단계별 인터랙티브 매듭, 뉴질랜드 채비, 어류 관리 및 안전 가이드를 즐겨찾기하고 링크로 공유하세요",
+          "낚시 시간대를 찾는 동안 해안 애니메이션이 표시되며, 카드와 칩 디자인이 한층 차분하고 일관되게 바뀌었습니다",
+          "뉴질랜드 전 지역 최신 MPI 낚시 규정 반영"
+        ],
+        "hi": [
+          "'अधिक' में नया 'मछली पकड़ने के कौशल' गाइड: इंटरैक्टिव चरण-दर-चरण गाँठें, NZ रिग्स और मछली देखभाल व सुरक्षा, बुकमार्क और शेयर लिंक के साथ",
+          "फ़िशिंग विंडो लोड होते समय एनिमेटेड तटीय दृश्य और कार्ड व चिप्स का शांत, एकसमान रूप",
+          "न्यूज़ीलैंड क्षेत्रों के नवीनतम MPI मछली पकड़ने के नियम"
+        ]
+      }
+    },
+    {
       "version": "1.0.77",
       "build": 78,
       "platforms": [

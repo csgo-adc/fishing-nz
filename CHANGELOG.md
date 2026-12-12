@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.85 — 2026-12-13 (build code 86)
+
+- **Store release preparation (Apple App Store & Google Play).** Added release notes for `1.0.85` (build `86`)
+  across all five languages in `server/fishial-proxy/app-versions.json` covering the new Fishing skills guide,
+  window-loading scenes & calmer styling, and updated MPI fishing rules; built signed release packages for both stores.
+
 ## 1.0.84 — 2026-12-13 (build code 85)
 
 - **Fishing skills page on Android and iPhone (offline-first & CMS-managed).** Added **More → Fishing skills**,
