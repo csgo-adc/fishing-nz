@@ -230,6 +230,7 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
     }
     @Published var selectedSpot: Recommendation?
     @Published var sharedWindowNotice: String?
+    @Published var pendingSkillSlug: String?
     /// Every catch log entry on this phone, including deleted ones kept for sync; see `CatchLog.visible`.
     @Published private(set) var catches: [CatchEntry] = CatchLogStore.load()
     /// Set by "Log this catch" or a trip's "Log a catch"; the catch log opens a new entry with it.
@@ -1181,6 +1182,16 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
                 sharedWindowNotice = "This shared window couldn't be opened. The link may have expired or be damaged, or you may be offline."
             }
         }
+    }
+
+    /// Opens a shared fishing skill link (`/s/<slug>` or `nz.fishingnz.catchcheck://s/<slug>`).
+    @discardableResult
+    func openSharedSkill(_ url: URL) -> Bool {
+        guard let slug = SkillShareLink.slug(from: url) else { return false }
+        showingResults = false
+        selectedSpot = nil
+        pendingSkillSlug = slug
+        return true
     }
 
     /// Closes the window list and details and opens the Map tab on `place` (see Recommendation.mapPlace).

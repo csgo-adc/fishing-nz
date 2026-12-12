@@ -43,7 +43,7 @@ enum CatchCheckColor {
 }
 
 private enum MoreDestination: String, Identifiable {
-    case trips, catchLog, rules, account, settings
+    case trips, catchLog, rules, skills, account, settings
     var id: String { rawValue }
 }
 
@@ -112,11 +112,15 @@ struct CatchCheckRootView: View {
         .alert(tr("Shared window"), isPresented: Binding(get: { vm.sharedWindowNotice != nil && !launch.covering }, set: { if !$0 { vm.sharedWindowNotice = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(vm.sharedWindowNotice ?? "") }
-        .sheet(item: Binding(get: { launch.covering ? nil : moreDestination }, set: { moreDestination = $0 })) { destination in
+        .sheet(item: Binding(get: { launch.covering ? nil : moreDestination }, set: {
+            moreDestination = $0
+            if $0 == nil { vm.pendingSkillSlug = nil }
+        })) { destination in
             switch destination {
             case .trips: TripsView()
             case .catchLog: CatchLogView()
             case .rules: RulesView()
+            case .skills: SkillsView(initialSlug: vm.pendingSkillSlug)
             case .account: AccountView()
             case .settings: SettingsView()
             }
@@ -132,6 +136,7 @@ struct CatchCheckRootView: View {
         // "Log this catch" and a trip's "Log a catch" open the catch log, which starts the new entry.
         .onChange(of: vm.catchPrefill?.id) { _, id in if id != nil { moreDestination = .catchLog } }
         .onChange(of: vm.openTripsRequest) { _, _ in moreDestination = .trips }
+        .onChange(of: vm.pendingSkillSlug) { _, slug in if slug != nil { moreDestination = .skills } }
     }
 
     /// "home" once Home is on screen with nothing over it, when a pending tour may start.
@@ -171,6 +176,7 @@ private struct MoreView: View {
                         MoreNavigationRow(title: "Trips", subtitle: "Saved spots and active plans", icon: "calendar") { open(.trips) }
                         MoreNavigationRow(title: "Catch log", subtitle: "Your catches, sizes and patterns", icon: "fish") { open(.catchLog) }
                         MoreNavigationRow(title: "Fishing rules", subtitle: "Sizes, limits and local restrictions", icon: "book.closed") { open(.rules) }
+                        MoreNavigationRow(title: "Fishing skills", subtitle: "Knots, NZ rigs, fish care and safety", icon: "book.pages") { open(.skills) }
                     }
                     .padding(.bottom, 6)
                     VStack(spacing: 10) {

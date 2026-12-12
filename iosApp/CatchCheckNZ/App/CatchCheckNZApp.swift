@@ -22,8 +22,9 @@ struct CatchCheckNZApp: App {
                 .environment(\.locale, Locale(identifier: language.language))
                 // A shared fishing window: a Universal Link from Messages, WhatsApp and the like, or the app's own scheme.
                 .onOpenURL { url in
-                    // The Tides widget opens the Tide tab on its station; other links are shared windows.
+                    // The Tides widget opens the Tide tab on its station; skill links open Skills; others are shared windows.
                     if url.scheme == "nz.fishingnz.catchcheck" && url.host == "tide" { viewModel.openTide(from: url) }
+                    else if viewModel.openSharedSkill(url) { }
                     else { viewModel.openSharedWindow(url) }
                 }
                 .task { NotificationHandler.shared.openTrips = { viewModel.openTripsRequest += 1 } }
@@ -39,6 +40,7 @@ struct CatchCheckNZApp: App {
                         Task { await TripReminders.refresh(force: false) }
                         // Every area's rules and the species pictures stay on the phone for use with no signal.
                         Task { await RulesSync.sync() }
+                        Task { await SkillsStore.shared.sync() }
                         // The Tides widget reloads with the latest LINZ table whenever the app opens.
                         WidgetCenter.shared.reloadAllTimelines()
                         // A newer version in the App Store, at most every 12 hours (docs/in-app-updates.md).

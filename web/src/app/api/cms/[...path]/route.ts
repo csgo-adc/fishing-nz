@@ -185,6 +185,60 @@ async function proxy(request: Request): Promise<Response> {
     }
   }
 
+  // Fishing skills: categories, skills CRUD, R2 media upload, Workers AI translation, draft preview URLs.
+  if (path === "/skills" && (request.method === "GET" || request.method === "POST")) {
+    const body = request.method === "POST" ? await request.text() : undefined;
+    if (body !== undefined && body.length > 256 * 1024) return errorResponse("Skill payload is too large.", 413);
+    return forwardAdmin(token, "/v1/admin/skills", {
+      method: request.method,
+      body,
+      headers: body ? { "content-type": "application/json" } : undefined,
+    });
+  }
+  if (path === "/skills/categories" && request.method === "POST") {
+    const body = await request.text();
+    if (body.length > 32 * 1024) return errorResponse("Category payload is too large.", 413);
+    return forwardAdmin(token, "/v1/admin/skills/categories", { method: "POST", body, headers: { "content-type": "application/json" } });
+  }
+  const skillCatMatch = path.match(/^\/skills\/categories\/([a-z0-9_-]{1,80})$/i);
+  if (skillCatMatch && (request.method === "PUT" || request.method === "DELETE")) {
+    const reassign = url.searchParams.get("reassign");
+    const qs = reassign ? `?reassign=${encodeURIComponent(reassign.slice(0, 80))}` : "";
+    const body = request.method === "PUT" ? await request.text() : undefined;
+    if (body !== undefined && body.length > 32 * 1024) return errorResponse("Category payload is too large.", 413);
+    return forwardAdmin(token, `/v1/admin/skills/categories/${encodeURIComponent(skillCatMatch[1])}${qs}`, {
+      method: request.method,
+      body,
+      headers: body ? { "content-type": "application/json" } : undefined,
+    });
+  }
+  if (path === "/skills/translate" && request.method === "POST") {
+    const body = await request.text();
+    if (body.length > 128 * 1024) return errorResponse("Translation payload is too large.", 413);
+    return forwardAdmin(token, "/v1/admin/skills/translate", { method: "POST", body, headers: { "content-type": "application/json" } });
+  }
+  if (path === "/skills/media" && request.method === "POST") {
+    const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+    if (Number(request.headers.get("content-length") || 0) > 15 * 1024 * 1024) return errorResponse("Choose a file under 15 MB.", 413);
+    const bytes = await request.arrayBuffer();
+    if (bytes.byteLength > 15 * 1024 * 1024) return errorResponse("Choose a file under 15 MB.", 413);
+    return forwardAdmin(token, "/v1/admin/skills/media", { method: "POST", body: bytes, headers: { "content-type": contentType } });
+  }
+  const skillPreviewMatch = path.match(/^\/skills\/([a-z0-9_-]{1,80})\/preview-url$/i);
+  if (skillPreviewMatch && request.method === "GET") {
+    return forwardAdmin(token, `/v1/admin/skills/${encodeURIComponent(skillPreviewMatch[1])}/preview-url`, { method: "GET" });
+  }
+  const skillItemMatch = path.match(/^\/skills\/([a-z0-9_-]{1,80})$/i);
+  if (skillItemMatch && (request.method === "PUT" || request.method === "DELETE")) {
+    const body = request.method === "PUT" ? await request.text() : undefined;
+    if (body !== undefined && body.length > 256 * 1024) return errorResponse("Skill payload is too large.", 413);
+    return forwardAdmin(token, `/v1/admin/skills/${encodeURIComponent(skillItemMatch[1])}`, {
+      method: request.method,
+      body,
+      headers: body ? { "content-type": "application/json" } : undefined,
+    });
+  }
+
   const planMatch = path.match(/^\/users\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})\/plan$/i);
   if (planMatch && request.method === "PATCH") {
     const body = await request.json().catch(() => null) as { plan?: unknown } | null;

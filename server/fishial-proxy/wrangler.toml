@@ -42,5 +42,9 @@ database_name = "catchcheck-rules"
 database_id = "187f606b-c1d2-4552-b247-f112615e953f"
 migrations_dir = "migrations"
 
+[[r2_buckets]]
+binding = "SKILLS_MEDIA"
+bucket_name = "catchcheck-skills-media"
+
 [triggers]
 crons = ["0 16 * * *"]

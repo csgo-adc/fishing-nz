@@ -122,7 +122,13 @@ test("the iPhone association file lists the app only once a team id is set", asy
   assert.match(empty.headers.get("content-type"), /^application\/json/);
   assert.deepEqual(await empty.json(), { applinks: { details: [] } });
   const set = await (await get("/.well-known/apple-app-site-association", { APPLE_TEAM_ID: "abcde12345" })).json();
-  assert.deepEqual(set.applinks.details, [{ appIDs: ["ABCDE12345.nz.fishingnz.catchcheck"], components: [{ "/": "/w/*", comment: "Shared fishing windows" }] }]);
+  assert.deepEqual(set.applinks.details, [{
+    appIDs: ["ABCDE12345.nz.fishingnz.catchcheck"],
+    components: [
+      { "/": "/w/*", comment: "Shared fishing windows" },
+      { "/": "/s/*", comment: "Shared fishing skills" },
+    ],
+  }]);
   const wrong = await (await get("/.well-known/apple-app-site-association", { APPLE_TEAM_ID: "short" })).json();
   assert.deepEqual(wrong.applinks.details, []);
 });

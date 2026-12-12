@@ -41,12 +41,20 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="nz.fishingnz.app" android:host="auth" android:path="/callback" />
             </intent-filter>
-            <!-- Shared fishing windows. autoVerify needs https://fishing.fishnz.space/.well-known/assetlinks.json to list this app's signing keys. -->
+            <!-- Shared fishing windows & skills. autoVerify needs https://fishing.fishnz.space/.well-known/assetlinks.json to list this app's signing keys. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="fishing.fishnz.space" android:pathPrefix="/w/" />
+                <data android:scheme="https" android:host="fishing.fishnz.space" android:pathPrefix="/s/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="nz.fishingnz.catchcheck" android:host="s" />
+                <data android:scheme="nz.fishingnz.app" android:host="s" />
             </intent-filter>
         </activity>
         <receiver android:name=".data.TideWidget" android:exported="false" android:label="Tides">

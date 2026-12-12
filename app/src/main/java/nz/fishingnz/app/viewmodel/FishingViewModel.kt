@@ -28,6 +28,8 @@ import nz.fishingnz.app.data.SignInProviders
 import nz.fishingnz.app.data.RecommendationEngine
 import nz.fishingnz.app.data.SearchPreferencesStore
 import nz.fishingnz.app.data.SharedWindowLink
+import nz.fishingnz.app.data.SkillShareLink
+import nz.fishingnz.app.data.SkillsSync
 import nz.fishingnz.app.data.ShareService
 import nz.fishingnz.app.data.WindowCache
 import nz.fishingnz.app.BuildConfig
@@ -95,6 +97,7 @@ data class FishingUiState(
     val signInProviders: SignInProviders = SignInProviders(),
     val accountError: String? = null, val accountNotice: String? = null, val verificationPending: Boolean = false,
     val sharedWindowNotice: String? = null,
+    val selectedSkillSlug: String? = null,
     /** A place the Map tab should centre on and open, set by "Show on map" on a fishing window. */
     val mapFocus: ConditionPlace? = null,
     /** Every catch log entry on this phone, including deleted ones kept for sync; see [CatchLog.visible]. */
@@ -201,11 +204,21 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
     }
     fun selectTab(value: Int) {
         val old = _state.value
-        if (value !in 0..13 || old.tab == value) return
-        _state.value = old.copy(tab = value)
-        val features = listOf("home", "map", "tide", "trip_planning", "fishing_rules", "account", "more", "settings", "feedback", "terms_privacy", "appearance", "weather", "catch_log", "language")
+        if (value !in 0..14 || old.tab == value) return
+        _state.value = old.copy(tab = value, selectedSkillSlug = if (value == 14) old.selectedSkillSlug else null)
+        val features = listOf("home", "map", "tide", "trip_planning", "fishing_rules", "account", "more", "settings", "feedback", "terms_privacy", "appearance", "weather", "catch_log", "language", "fishing_skills")
         Analytics.track("screen_view", "screen" to features[value])
         if (old.account != null) viewModelScope.launch { runCatching { repository.trackEvent("feature_used", features[value], "android") } }
+    }
+    fun selectSkill(slug: String?) { _state.value = _state.value.copy(selectedSkillSlug = slug) }
+    fun openSharedSkill(uri: Uri?) {
+        val slug = SkillShareLink.slugFrom(uri) ?: return
+        _state.value = _state.value.copy(showResults = false, selectedSpot = null, tab = 14, selectedSkillSlug = slug)
+        viewModelScope.launch {
+            if (SkillsSync.catalog().skills.none { it.slug == slug }) {
+                SkillsSync.sync(force = true)
+            }
+        }
     }
     fun canGoBack(): Boolean = _state.value.let { it.selectedSpot != null || it.showResults || it.tab != 0 }
     fun goBack() {
@@ -213,8 +226,9 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
         when {
             current.selectedSpot != null -> closeSpot()
             current.showResults -> closeResults()
+            current.tab == 14 && current.selectedSkillSlug != null -> selectSkill(null)
             current.tab in 8..10 || current.tab == 13 -> selectTab(7)
-            current.tab == 7 || current.tab in 3..5 || current.tab == 12 -> selectTab(6)
+            current.tab == 7 || current.tab in 3..5 || current.tab == 12 || current.tab == 14 -> selectTab(6)
             current.tab != 0 -> selectTab(0)
         }
     }

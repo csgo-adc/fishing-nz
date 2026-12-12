@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.0.84 — 2026-12-13 (build code 85)
+
+- **Fishing skills page on Android and iPhone (offline-first & CMS-managed).** Added **More → Fishing skills**,
+  launching with 3 categories and 16 New Zealand guides: 6 knots (Improved Clinch, Uni, Palomar, Non-Slip Loop,
+  Double Uni, Dropper Loop), 5 NZ rigs (Strayline, Ledger / Paternoster, Running Sinker, Softbait, Surfcasting),
+  and 5 fish care & safety guides (Iki Jime & Bleeding, Catch & Release, Circle Hooks vs. J-Hooks, Rock & Coastal
+  Safety, Handling Spiny & Sharp Fish). Each guide includes step-by-step native vector animations (Compose Canvas
+  and SwiftUI Canvas with Play/Pause, Prev/Next step, `0.5x`/`1x` speed, clickable steps, and Reduce Motion support),
+  local bookmarking, and full translations across all 5 app languages.
+- **CMS management, R2 media uploads & Workers AI translation.** Added `/admin/skills` in the CMS backed by D1
+  migration `0015_fishing_skills.sql` and R2 bucket `catchcheck-skills-media` (`SKILLS_MEDIA`) so categories and
+  skills (vector animations, MP4/WebM videos, GIFs, or images up to 15 MB) can be created, translated, previewed as
+  drafts, and published without an app release. Both apps sync `GET /v1/skills/catalog` automatically with ETag
+  checks.
+- **Permanent interactive skill share links (`/s/<slug>`).** Users can share any guide as a permanent short link
+  (`https://fishing.fishnz.space/s/<slug>`, with `?lang=` when shared in another language). The Worker serves a
+  full interactive web preview page with canvas/video/GIF playback, language switcher, **Copy link**, and
+  deep-linking straight into the Android and iOS apps (`/.well-known/apple-app-site-association` and
+  `AndroidManifest.xml`). See `docs/fishing-skills.md`.
+
 ## 1.0.83 — 2026-12-10 (build code 84)
 
 - **Calmer, more consistent look on Android and iPhone.** One accent colour: Android's purple secondary colours

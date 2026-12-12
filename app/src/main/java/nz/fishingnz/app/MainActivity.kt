@@ -45,6 +45,8 @@ class MainActivity : ComponentActivity() {
         CatchLogStore.initialize(applicationContext)
         OfflineCache.initialize(applicationContext)
         nz.fishingnz.app.data.RulesSync.initialize(applicationContext)
+        nz.fishingnz.app.data.SkillsSync.initialize(applicationContext)
+        nz.fishingnz.app.data.SkillsFavoritesStore.initialize(applicationContext)
         TripStore.initialize(applicationContext)
         nz.fishingnz.app.ui.AppTour.initialize(applicationContext)
         nz.fishingnz.app.data.FishProviders.initialize(applicationContext)
@@ -58,6 +60,7 @@ class MainActivity : ComponentActivity() {
         fishingViewModel.completeSocialSignIn(intent.data)
         // Only on a fresh start: after a rotation the same intent is delivered again and must not reopen the window.
         if (savedInstanceState == null) fishingViewModel.openSharedWindow(intent.data)
+        if (savedInstanceState == null) fishingViewModel.openSharedSkill(intent.data)
         if (savedInstanceState == null && intent.action == TripReminders.OPEN_TRIPS) fishingViewModel.selectTab(3)
         if (savedInstanceState == null && intent.action == TideWidget.OPEN_TIDE) fishingViewModel.selectTab(2)
         setContent { CatchCheckApp(fishingViewModel, onUpdate = { lifecycleScope.launch { AppUpdates.startUpdate(this@MainActivity, updateLauncher) } }) }
@@ -73,6 +76,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             AppUpdates.resume(this@MainActivity, updateLauncher)
             AppUpdates.check(I18n.language)
+            nz.fishingnz.app.data.SkillsSync.sync()
         }
     }
 
@@ -87,6 +91,7 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         fishingViewModel.completeSocialSignIn(intent.data)
         fishingViewModel.openSharedWindow(intent.data)
+        fishingViewModel.openSharedSkill(intent.data)
         if (intent.action == TripReminders.OPEN_TRIPS) fishingViewModel.selectTab(3)
         if (intent.action == TideWidget.OPEN_TIDE) fishingViewModel.selectTab(2)
     }

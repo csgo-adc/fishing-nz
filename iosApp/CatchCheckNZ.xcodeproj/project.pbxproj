@@ -25,6 +25,11 @@
 		AA0000A2 /* PhotoConsentText.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1000A2 /* PhotoConsentText.swift */; };
 		AA0000A3 /* LaunchScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1000A3 /* LaunchScene.swift */; };
 		AA0000A4 /* WindowLoadingScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1000A4 /* WindowLoadingScene.swift */; };
+		AA000032 /* FishingSkills.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100034 /* FishingSkills.swift */; };
+		AA000033 /* SkillsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100035 /* SkillsStore.swift */; };
+		AA000034 /* SkillAnimationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100036 /* SkillAnimationView.swift */; };
+		AA000035 /* SkillsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100037 /* SkillsView.swift */; };
+		AC000003 /* fishing_skills.json in Resources */ = {isa = PBXBuildFile; fileRef = AC100003 /* fishing_skills.json */; };
 		AA000015 /* ShareLinkService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100017 /* ShareLinkService.swift */; };
 		AA000016 /* MoonPhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100018 /* MoonPhase.swift */; };
 		AA000099 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AA100099 /* PrivacyInfo.xcprivacy */; };
@@ -150,6 +155,11 @@
 		AA100033 /* ShoreStructureViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoreStructureViews.swift; sourceTree = "<group>"; };
 		AA100096 /* shore_structures.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = shore_structures.json; sourceTree = "<group>"; };
 		AC100002 /* offline_rules.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = offline_rules.json; sourceTree = "<group>"; };
+		AA100034 /* FishingSkills.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FishingSkills.swift; sourceTree = "<group>"; };
+		AA100035 /* SkillsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsStore.swift; sourceTree = "<group>"; };
+		AA100036 /* SkillAnimationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillAnimationView.swift; sourceTree = "<group>"; };
+		AA100037 /* SkillsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsView.swift; sourceTree = "<group>"; };
+		AC100003 /* fishing_skills.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fishing_skills.json; sourceTree = "<group>"; };
 		AE100001 /* UpdatePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatePolicy.swift; sourceTree = "<group>"; };
 		AE100002 /* AppUpdates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdates.swift; sourceTree = "<group>"; };
 		AE100003 /* AppUpdateViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdateViews.swift; sourceTree = "<group>"; };
@@ -237,6 +247,7 @@
 				AA100016 /* SharedWindow.swift */,
 				AA1000A2 /* PhotoConsentText.swift */,
 				AA100018 /* MoonPhase.swift */,
+				AA100034 /* FishingSkills.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -262,6 +273,7 @@
 				AA100011 /* WeatherForecastService.swift */,
 				AA100013 /* PlaceConditionsService.swift */,
 				AA100017 /* ShareLinkService.swift */,
+				AA100035 /* SkillsStore.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -290,6 +302,8 @@
 				AA1000A3 /* LaunchScene.swift */,
 				AA1000A4 /* WindowLoadingScene.swift */,
 				AA100014 /* PlaceConditionsView.swift */,
+				AA100036 /* SkillAnimationView.swift */,
+				AA100037 /* SkillsView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -309,6 +323,7 @@
 				AA100097 /* boat_ramps.json */,
 				AA100096 /* shore_structures.json */,
 				AC100002 /* offline_rules.json */,
+				AC100003 /* fishing_skills.json */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -420,6 +435,7 @@
 				AA000097 /* boat_ramps.json in Resources */,
 				AA000096 /* shore_structures.json in Resources */,
 				AC000002 /* offline_rules.json in Resources */,
+				AC000003 /* fishing_skills.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -484,6 +500,10 @@
 				AA0000A2 /* PhotoConsentText.swift in Sources */,
 				AA000015 /* ShareLinkService.swift in Sources */,
 				AA000016 /* MoonPhase.swift in Sources */,
+				AA000032 /* FishingSkills.swift in Sources */,
+				AA000033 /* SkillsStore.swift in Sources */,
+				AA000034 /* SkillAnimationView.swift in Sources */,
+				AA000035 /* SkillsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -532,8 +552,8 @@
 		AA700001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 84;
-				MARKETING_VERSION = 1.0.83;
+				CURRENT_PROJECT_VERSION = 85;
+				MARKETING_VERSION = 1.0.84;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
@@ -546,8 +566,8 @@
 		AA700002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 84;
-				MARKETING_VERSION = 1.0.83;
+				CURRENT_PROJECT_VERSION = 85;
+				MARKETING_VERSION = 1.0.84;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;

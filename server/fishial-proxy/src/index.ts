@@ -16,10 +16,12 @@ import { handleAppVersionRoute } from "./app-version";
 import { handleFishAiAdmin, handlePublicProviders, identificationFailure, identifyFish, type FishAiEnv } from "./fish-ai";
 import type { FishIdentification } from "./fish-ai/shared";
 import { handleRulesAdmin, sendRulesReminders, type RulesAreas } from "./rules-admin";
+import { handleSkillsAdmin, handleSkillsRoute } from "./skills";
 
 export interface Env extends SocialAuthEnv, FishAiEnv {
   OPENAI_API_KEY?: string;
   RULES_DB: D1Database;
+  SKILLS_MEDIA?: R2Bucket;
   RULES_INGEST_TOKEN: string;
   ACCOUNT_ADMIN_TOKEN: string;
   RESEND_API_KEY?: string;
@@ -528,6 +530,8 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     if (versionResponse) return versionResponse;
     const shareResponse = await handleShareRoute(request, env);
     if (shareResponse) return shareResponse;
+    const skillsResponse = await handleSkillsRoute(request, env);
+    if (skillsResponse) return skillsResponse;
     const passwordResponse = await handlePasswordRoute(request, env);
     if (passwordResponse) return passwordResponse;
     const syncResponse = await handleSyncRoute(request, env, authenticate);
@@ -572,6 +576,11 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       if (!isAdmin(request, env)) return json({ error: "Admin authorization required." }, 401);
       const fishAi = await handleFishAiAdmin(request, env, pathname);
       if (fishAi) return fishAi;
+    }
+    if (pathname === "/v1/admin/skills" || pathname.startsWith("/v1/admin/skills/")) {
+      if (!isAdmin(request, env)) return json({ error: "Admin authorization required." }, 401);
+      const skillsAdmin = await handleSkillsAdmin(request, env, pathname);
+      if (skillsAdmin) return skillsAdmin;
     }
     if (pathname === "/v1/admin/users" && request.method === "GET") return await listUsers(request, env);
     if (pathname === "/v1/admin/feedback" && request.method === "GET") return await listFeedback(request, env);

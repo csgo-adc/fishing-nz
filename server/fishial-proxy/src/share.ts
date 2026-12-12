@@ -145,7 +145,10 @@ function shareConfig(env: Env, request: Request): ShareConfig {
 function appleSiteAssociation(env: Env): Response {
   const team = env.APPLE_TEAM_ID?.trim().toUpperCase() ?? "";
   const details = /^[A-Z0-9]{10}$/.test(team)
-    ? [{ appIDs: [`${team}.nz.fishingnz.catchcheck`], components: [{ "/": "/w/*", comment: "Shared fishing windows" }] }]
+    ? [{ appIDs: [`${team}.nz.fishingnz.catchcheck`], components: [
+      { "/": "/w/*", comment: "Shared fishing windows" },
+      { "/": "/s/*", comment: "Shared fishing skills" },
+    ] }]
     : [];
   return Response.json({ applinks: { details } }, { headers: { "cache-control": "public, max-age=3600" } });
 }

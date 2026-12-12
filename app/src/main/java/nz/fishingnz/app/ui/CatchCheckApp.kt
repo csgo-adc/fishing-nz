@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Phishing
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
@@ -184,7 +185,7 @@ fun CatchCheckApp(vm: FishingViewModel = viewModel(), onUpdate: () -> Unit = {})
                 )
                 destinations.forEach { (icon, label, tab) ->
                     NavigationBarItem(
-                        selected = if (tab == 6) state.tab in 3..10 || state.tab in 12..13 else state.tab == tab,
+                        selected = if (tab == 6) state.tab in 3..10 || state.tab in 12..14 else state.tab == tab,
                         onClick = { vm.selectTab(tab) },
                         icon = {
                             if (tab == 6 && (update.remindersDone || update.downloaded)) BadgedBox(badge = { Badge() }) { Icon(icon, contentDescription = tr("More, update available")) }
@@ -215,6 +216,11 @@ fun CatchCheckApp(vm: FishingViewModel = viewModel(), onUpdate: () -> Unit = {})
                 13 -> MoreDetail("Language", { vm.selectTab(7) }, modifier) { LanguageScreen(Modifier) }
                 11 -> WeatherScreen(modifier)
                 12 -> MoreDetail("Catch log", { vm.selectTab(6) }, modifier) { CatchLogScreen(Modifier, state, vm) }
+                14 -> MoreDetail(
+                    if (state.selectedSkillSlug != null) "Skill guide" else "Fishing skills",
+                    { if (state.selectedSkillSlug != null) vm.selectSkill(null) else vm.selectTab(6) },
+                    modifier,
+                ) { SkillsScreen(Modifier, state, vm) }
                 else -> MoreScreen(modifier, state.account?.user?.displayName, update, { if (update.downloaded) AppUpdates.restartNow() else onUpdate() }, vm::selectTab)
             }
         }
@@ -259,6 +265,8 @@ private fun MoreScreen(modifier: Modifier, name: String?, update: AppUpdates.Sta
             MoreItem(Icons.Default.Phishing, "Catch log", "Your catches, sizes and patterns") { onNavigate(12) }
             HorizontalDivider(Modifier.padding(start = 64.dp))
             MoreItem(Icons.Default.MenuBook, "Fishing rules", "Sizes, limits and local restrictions") { onNavigate(4) }
+            HorizontalDivider(Modifier.padding(start = 64.dp))
+            MoreItem(Icons.Default.School, "Fishing skills", "Knots, NZ rigs, fish care and safety") { onNavigate(14) }
         }
         Spacer(Modifier.height(2.dp))
         Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {

@@ -1,0 +1,268 @@
+.notice {
+  background: #e6f4ee;
+  border: 1px solid #bfe0d2;
+  border-radius: 10px;
+  color: #12523d;
+  font-size: 14px;
+  margin: 0 0 16px;
+  padding: 12px 16px;
+}
+
+.toolbar {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.filters {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filters select,
+.filters input {
+  background: white;
+  border: 1px solid #cfdcda;
+  border-radius: 999px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 14px;
+}
+
+.rowBtn,
+.primaryBtn,
+.dangerBtn {
+  background: white;
+  border: 1px solid #cfdcda;
+  border-radius: 999px;
+  color: var(--navy);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  padding: 7px 14px;
+  white-space: nowrap;
+}
+
+.rowBtn:hover:not(:disabled) {
+  background: #edf6f3;
+}
+
+.primaryBtn {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: white;
+}
+
+.primaryBtn:hover:not(:disabled) {
+  background: var(--ocean);
+}
+
+.dangerBtn {
+  border-color: #ebc2bc;
+  color: #8a2a17;
+}
+
+.dangerBtn:hover:not(:disabled) {
+  background: #fde7e3;
+}
+
+.badgePub,
+.badgeDraft,
+.badgeMedia {
+  border-radius: 999px;
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 10px;
+}
+
+.badgePub { background: #e2f3ea; color: #17633f; }
+.badgeDraft { background: #fff1d6; color: #7a4d00; }
+.badgeMedia { background: #edf3f5; color: #2b4a56; }
+
+.actionsCell {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.split {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1.3fr) minmax(300px, 0.9fr);
+}
+
+@media (max-width: 960px) {
+  .split { grid-template-columns: 1fr; }
+}
+
+.formGrid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.fullSpan {
+  grid-column: 1 / -1;
+}
+
+.field {
+  display: grid;
+  gap: 5px;
+}
+
+.field label,
+.fieldTitle {
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.field input,
+.field select,
+.field textarea {
+  background: white;
+  border: 1px solid #cfdcda;
+  border-radius: 9px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  padding: 9px 12px;
+  width: 100%;
+}
+
+.field textarea.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.stepCard {
+  background: #f8fbfa;
+  border: 1px solid #dfe7e5;
+  border-radius: 12px;
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+}
+
+.stepHead {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.langTabs {
+  border-bottom: 1px solid #dfe7e5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+}
+
+.langTab {
+  background: #eef4f2;
+  border: 0;
+  border-radius: 999px;
+  color: var(--navy);
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  padding: 6px 14px;
+}
+
+.langTab[aria-selected="true"] {
+  background: var(--navy);
+  color: white;
+}
+
+.previewBox {
+  border: 1px solid #cfdcda;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.previewCanvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 10;
+}
+
+.previewControls {
+  align-items: center;
+  background: white;
+  border-top: 1px solid #dfe7e5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 8px 10px;
+}
+
+.controlCluster {
+  display: flex;
+  gap: 6px;
+}
+
+.previewControls button {
+  background: #eef4f2;
+  border: 1px solid #cfdcda;
+  border-radius: 999px;
+  color: var(--navy);
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 10px;
+}
+
+.previewControls button.primaryBtn {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: white;
+}
+
+.stepIndicator {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.mutedNote {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+
+.mediaFrame {
+  background: #0d1523;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.mediaFrame video,
+.mediaFrame img {
+  display: block;
+  max-height: 280px;
+  object-fit: contain;
+  width: 100%;
+}
+
+.stepThumb {
+  border: 1px solid #cfdcda;
+  border-radius: 8px;
+  max-height: 120px;
+  max-width: 220px;
+  object-fit: contain;
+}
