@@ -239,6 +239,43 @@ async function proxy(request: Request): Promise<Response> {
     });
   }
 
+  // Notifications: CMS broadcasts, audience estimate, chunked dispatch, history, and window suggestion rules.
+  if (path === "/notifications" && request.method === "GET") {
+    return forwardAdmin(token, "/v1/admin/notifications", { method: "GET" });
+  }
+  if (path === "/notifications/estimate" && request.method === "POST") {
+    const body = await request.text();
+    if (body.length > 16_384) return errorResponse("Estimate payload is too large.", 413);
+    return forwardAdmin(token, "/v1/admin/notifications/estimate", { method: "POST", body, headers: { "content-type": "application/json" } });
+  }
+  if (path === "/notifications/campaigns" && request.method === "POST") {
+    const body = await request.text();
+    if (body.length > 65_536) return errorResponse("Campaign payload is too large.", 413);
+    return forwardAdmin(token, "/v1/admin/notifications/campaigns", { method: "POST", body, headers: { "content-type": "application/json" } });
+  }
+  const notifCampaignAction = path.match(/^\/notifications\/campaigns\/([a-z0-9-]{8,64})\/(test|dispatch|cancel)$/i);
+  if (notifCampaignAction && request.method === "POST") {
+    const body = notifCampaignAction[2] === "test" ? await request.text() : undefined;
+    if (body !== undefined && body.length > 4_096) return errorResponse("Test payload is too large.", 413);
+    return forwardAdmin(token, `/v1/admin/notifications/campaigns/${encodeURIComponent(notifCampaignAction[1])}/${notifCampaignAction[2]}`, {
+      method: "POST",
+      body,
+      headers: body ? { "content-type": "application/json" } : undefined,
+    });
+  }
+  const notifCampaignDelete = path.match(/^\/notifications\/campaigns\/([a-z0-9-]{8,64})$/i);
+  if (notifCampaignDelete && request.method === "DELETE") {
+    return forwardAdmin(token, `/v1/admin/notifications/campaigns/${encodeURIComponent(notifCampaignDelete[1])}`, { method: "DELETE" });
+  }
+  if (path === "/notifications/rules" && request.method === "PUT") {
+    const body = await request.text();
+    if (body.length > 8_192) return errorResponse("Rules payload is too large.", 413);
+    return forwardAdmin(token, "/v1/admin/notifications/rules", { method: "PUT", body, headers: { "content-type": "application/json" } });
+  }
+  if (path === "/notifications/run-suggestions" && request.method === "POST") {
+    return forwardAdmin(token, "/v1/admin/notifications/run-suggestions", { method: "POST" });
+  }
+
   const planMatch = path.match(/^\/users\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})\/plan$/i);
   if (planMatch && request.method === "PATCH") {
     const body = await request.json().catch(() => null) as { plan?: unknown } | null;

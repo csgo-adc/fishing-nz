@@ -47,4 +47,4 @@ binding = "SKILLS_MEDIA"
 bucket_name = "catchcheck-skills-media"
 
 [triggers]
-crons = ["0 16 * * *"]
+crons = ["0 16 * * *", "0 4 * * *", "*/5 * * * *"]

@@ -98,6 +98,7 @@ struct FishingRepository {
     private var accountBaseURL: String { ((Bundle.main.object(forInfoDictionaryKey: "FishIdentificationAPIBaseURL") as? String) ?? "https://fishing.fishnz.space").trimmingCharacters(in: CharacterSet(charactersIn: "/")) }
 
     func hasStoredSession() -> Bool { KeychainSession.load() != nil }
+    static func storedSessionToken() -> String? { KeychainSession.load() }
 
     func registerOrLogin(email: String, password: String) async throws -> AccountSnapshot {
         let response: AccountAuthResponse = try await accountRequest("/v1/auth/login", method: "POST", body: ["email": email.trimmingCharacters(in: .whitespacesAndNewlines), "password": password])

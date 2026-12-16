@@ -43,7 +43,7 @@ enum CatchCheckColor {
 }
 
 private enum MoreDestination: String, Identifiable {
-    case trips, catchLog, rules, skills, account, settings
+    case trips, catchLog, rules, skills, notifications, account, settings
     var id: String { rawValue }
 }
 
@@ -52,6 +52,7 @@ struct CatchCheckRootView: View {
     @AppStorage("catchcheckAppearance") private var appearance = "light"
     @State private var moreDestination: MoreDestination?
     @ObservedObject private var updates = AppUpdates.shared
+    @ObservedObject private var notifications = NotificationService.shared
     @State private var updatePrompt: UpdatePromptItem?
     @ObservedObject private var tour = AppTour.shared
     /// The animated scene that opens the app on a cold start (LaunchScene.swift); sheets and alerts wait for it.
@@ -75,7 +76,7 @@ struct CatchCheckRootView: View {
             TideForecastView().tabItem { Label("Tide", systemImage: "water.waves") }.tag(2)
             WeatherView().tabItem { Label("Weather", systemImage: "cloud.sun.fill") }.tag(3)
             MoreView(open: { moreDestination = $0 }).tabItem { Label("More", systemImage: "square.grid.2x2.fill") }.tag(4)
-                .badge(updates.state.remindersDone ? 1 : 0)
+                .badge(updates.state.remindersDone ? 1 : notifications.unreadCount)
         }
         .tint(CatchCheckColor.accent)
         // The first-launch tour (AppTour.swift) covers Home and the tab bar while it runs.
@@ -121,6 +122,7 @@ struct CatchCheckRootView: View {
             case .catchLog: CatchLogView()
             case .rules: RulesView()
             case .skills: SkillsView(initialSlug: vm.pendingSkillSlug)
+            case .notifications: NotificationsInboxView()
             case .account: AccountView()
             case .settings: SettingsView()
             }
@@ -136,6 +138,13 @@ struct CatchCheckRootView: View {
         // "Log this catch" and a trip's "Log a catch" open the catch log, which starts the new entry.
         .onChange(of: vm.catchPrefill?.id) { _, id in if id != nil { moreDestination = .catchLog } }
         .onChange(of: vm.openTripsRequest) { _, _ in moreDestination = .trips }
+        .onChange(of: vm.openNotificationsRequest) { _, _ in moreDestination = .notifications }
+        .onChange(of: vm.pendingNotificationRulesOpen) { _, open in
+            if open {
+                vm.pendingNotificationRulesOpen = false
+                moreDestination = .rules
+            }
+        }
         .onChange(of: vm.pendingSkillSlug) { _, slug in if slug != nil { moreDestination = .skills } }
     }
 
@@ -156,6 +165,7 @@ struct CatchCheckRootView: View {
 private struct MoreView: View {
     @EnvironmentObject private var vm: FishingViewModel
     @ObservedObject private var updates = AppUpdates.shared
+    @ObservedObject private var notifications = NotificationService.shared
     let open: (MoreDestination) -> Void
 
     var body: some View {
@@ -180,6 +190,11 @@ private struct MoreView: View {
                     }
                     .padding(.bottom, 6)
                     VStack(spacing: 10) {
+                        MoreNavigationRow(
+                            title: "Notifications",
+                            subtitle: notifications.unreadCount > 0 ? "\(notifications.unreadCount) unread" : "Window alerts, inbox and settings",
+                            icon: "bell"
+                        ) { open(.notifications) }
                         MoreNavigationRow(title: "Settings", subtitle: "Appearance, feedback, terms and privacy", icon: "gearshape") { open(.settings) }
                         ShareAppRow()
                     }
@@ -268,6 +283,9 @@ private struct SettingsView: View {
                     }
                     NavigationLink { LanguageView() } label: {
                         MoreNavigationLabel(title: "Language", subtitle: languageSummary, icon: "globe")
+                    }
+                    NavigationLink { NotificationSettingsView() } label: {
+                        MoreNavigationLabel(title: "Notifications", subtitle: "Window alerts, rules and inbox", icon: "bell")
                     }
                     Button {
                         dismiss()

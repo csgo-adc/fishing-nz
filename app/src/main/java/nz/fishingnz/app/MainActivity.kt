@@ -23,6 +23,7 @@ import nz.fishingnz.app.data.TideWidgetStation
 import nz.fishingnz.app.data.TripReminders
 import nz.fishingnz.app.data.TripStore
 import nz.fishingnz.app.data.Analytics
+import nz.fishingnz.app.data.NotificationStore
 import nz.fishingnz.app.data.SearchPreferencesStore
 import nz.fishingnz.app.data.PrivacyPreferences
 import nz.fishingnz.app.viewmodel.FishingViewModel
@@ -54,6 +55,7 @@ class MainActivity : ComponentActivity() {
         SyncStore.initialize(applicationContext)
         TideWidgetStation.initialize(applicationContext)
         PrivacyPreferences.initialize(applicationContext)
+        NotificationStore.initialize(applicationContext)
         AppUpdates.initialize(applicationContext)
         if (PrivacyPreferences.firebaseEnabled()) FirebaseAnalytics.getInstance(this).logEvent("app_opened", Bundle().apply { putString("app_version", BuildConfig.VERSION_NAME) })
         Analytics.track("app_open")
@@ -63,6 +65,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) fishingViewModel.openSharedSkill(intent.data)
         if (savedInstanceState == null && intent.action == TripReminders.OPEN_TRIPS) fishingViewModel.selectTab(3)
         if (savedInstanceState == null && intent.action == TideWidget.OPEN_TIDE) fishingViewModel.selectTab(2)
+        if (savedInstanceState == null) handleNotificationIntent(intent)
         setContent { CatchCheckApp(fishingViewModel, onUpdate = { lifecycleScope.launch { AppUpdates.startUpdate(this@MainActivity, updateLauncher) } }) }
     }
 
@@ -77,6 +80,7 @@ class MainActivity : ComponentActivity() {
             AppUpdates.resume(this@MainActivity, updateLauncher)
             AppUpdates.check(I18n.language)
             nz.fishingnz.app.data.SkillsSync.sync()
+            NotificationStore.refreshInbox()
         }
     }
 
@@ -94,5 +98,13 @@ class MainActivity : ComponentActivity() {
         fishingViewModel.openSharedSkill(intent.data)
         if (intent.action == TripReminders.OPEN_TRIPS) fishingViewModel.selectTab(3)
         if (intent.action == TideWidget.OPEN_TIDE) fishingViewModel.selectTab(2)
+        handleNotificationIntent(intent)
+    }
+
+    private fun handleNotificationIntent(intent: Intent?) {
+        val deliveryId = intent?.getStringExtra(NotificationStore.EXTRA_DELIVERY_ID)
+        val actionType = intent?.getStringExtra(NotificationStore.EXTRA_ACTION_TYPE) ?: return
+        val actionTarget = intent.getStringExtra(NotificationStore.EXTRA_ACTION_TARGET).orEmpty()
+        fishingViewModel.openNotificationAction(actionType, actionTarget, deliveryId)
     }
 }

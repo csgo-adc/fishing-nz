@@ -539,6 +539,14 @@ export default function SkillsAdminPage() {
                         <td className={styles.actionsCell}>
                           <button type="button" className={styles.rowBtn} onClick={() => openSkillEditor(skill, false)}>Edit</button>
                           <button type="button" className={styles.rowBtn} onClick={() => void openSharePreview(skill)}>Preview /s/</button>
+                          {skill.status === "published" && (
+                            <a
+                              className={styles.rowBtn}
+                              href={`/admin/notifications?category=skills&skill=${encodeURIComponent(skill.slug)}&title=${encodeURIComponent(`New guide: ${skill.title}`)}`}
+                            >
+                              Announce
+                            </a>
+                          )}
                           <button type="button" className={styles.dangerBtn} onClick={() => void deleteSkill(skill)}>Delete</button>
                         </td>
                       </tr>

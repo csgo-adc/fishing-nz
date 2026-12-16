@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Language
@@ -49,6 +50,7 @@ import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -65,6 +67,8 @@ import nz.fishingnz.app.model.recommendationKey
 import nz.fishingnz.app.viewmodel.FishingViewModel
 import nz.fishingnz.app.data.Analytics
 import nz.fishingnz.app.data.AppShare
+import nz.fishingnz.app.data.NotificationStore
+import nz.fishingnz.app.data.NotificationUiState
 import nz.fishingnz.app.data.PrivacyLinks
 import nz.fishingnz.app.data.PrivacyPreferences
 import nz.fishingnz.app.data.AppUpdates
@@ -102,6 +106,8 @@ private val darkPalette = darkColorScheme(
 fun CatchCheckApp(vm: FishingViewModel = viewModel(), onUpdate: () -> Unit = {}) {
     val state by vm.state.collectAsState()
     val update by AppUpdates.state.collectAsState()
+    val notifications by NotificationStore.state.collectAsState()
+    val coroutineScope = rememberCoroutineScope()
     var updatePrompt by remember { mutableStateOf<Int?>(null) }
     val snackbars = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -185,10 +191,10 @@ fun CatchCheckApp(vm: FishingViewModel = viewModel(), onUpdate: () -> Unit = {})
                 )
                 destinations.forEach { (icon, label, tab) ->
                     NavigationBarItem(
-                        selected = if (tab == 6) state.tab in 3..10 || state.tab in 12..14 else state.tab == tab,
+                        selected = if (tab == 6) state.tab in 3..10 || state.tab in 12..16 else state.tab == tab,
                         onClick = { vm.selectTab(tab) },
                         icon = {
-                            if (tab == 6 && (update.remindersDone || update.downloaded)) BadgedBox(badge = { Badge() }) { Icon(icon, contentDescription = tr("More, update available")) }
+                            if (tab == 6 && (update.remindersDone || update.downloaded || notifications.unreadCount > 0)) BadgedBox(badge = { Badge() }) { Icon(icon, contentDescription = tr("More")) }
                             else Icon(icon, contentDescription = null)
                         },
                         label = { Text(label) }
@@ -221,7 +227,30 @@ fun CatchCheckApp(vm: FishingViewModel = viewModel(), onUpdate: () -> Unit = {})
                     { if (state.selectedSkillSlug != null) vm.selectSkill(null) else vm.selectTab(6) },
                     modifier,
                 ) { SkillsScreen(Modifier, state, vm) }
-                else -> MoreScreen(modifier, state.account?.user?.displayName, update, { if (update.downloaded) AppUpdates.restartNow() else onUpdate() }, vm::selectTab)
+                15 -> MoreDetail("Notifications", { vm.selectTab(6) }, modifier) {
+                    NotificationsInboxScreen(
+                        Modifier,
+                        notifications,
+                        onOpenItem = { item -> vm.openNotificationAction(item.actionType, item.actionTarget, item.id) },
+                        onMarkAllRead = { NotificationStore.markAllRead() },
+                        onRefresh = { coroutineScope.launch { NotificationStore.refreshInbox() } },
+                        onOpenSettings = { vm.selectTab(16) },
+                    )
+                }
+                16 -> MoreDetail("Notification settings", { vm.selectTab(15) }, modifier) {
+                    NotificationSettingsScreen(
+                        Modifier,
+                        notifications,
+                        hasSavedPlan = state.hasSavedPlan,
+                        planSummary = vm.planSummary(),
+                        onToggleSuggestions = { enabled -> NotificationStore.setAllowSuggestions(enabled, state, state.hasSavedPlan) },
+                        onSetDaysMode = { mode -> NotificationStore.setDaysMode(mode, state, state.hasSavedPlan) },
+                        onToggleRules = { enabled -> NotificationStore.setAllowRulesAlerts(enabled, state.fishRulesAreaId) },
+                        onToggleAnnouncements = { enabled -> NotificationStore.setAllowAnnouncements(enabled, state.fishRulesAreaId) },
+                        onPermissionGranted = { NotificationStore.refreshFcmToken(state.fishRulesAreaId) },
+                    )
+                }
+                else -> MoreScreen(modifier, state.account?.user?.displayName, update, notifications, { if (update.downloaded) AppUpdates.restartNow() else onUpdate() }, vm::selectTab)
             }
         }
         if (state.showResults) ResultsScreen(state, vm)
@@ -246,7 +275,7 @@ private fun MoreDetail(title: String, back: () -> Unit, modifier: Modifier, cont
 }
 
 @Composable
-private fun MoreScreen(modifier: Modifier, name: String?, update: AppUpdates.State, onUpdate: () -> Unit, onNavigate: (Int) -> Unit) {
+private fun MoreScreen(modifier: Modifier, name: String?, update: AppUpdates.State, notifications: NotificationUiState, onUpdate: () -> Unit, onNavigate: (Int) -> Unit) {
     val context = LocalContext.current
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Spacer(Modifier.height(2.dp))
@@ -270,6 +299,8 @@ private fun MoreScreen(modifier: Modifier, name: String?, update: AppUpdates.Sta
         }
         Spacer(Modifier.height(2.dp))
         Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+            MoreItem(Icons.Default.Notifications, "Notifications", if (notifications.unreadCount > 0) "${notifications.unreadCount} unread" else "Window alerts, inbox and settings") { onNavigate(15) }
+            HorizontalDivider(Modifier.padding(start = 64.dp))
             MoreItem(Icons.Default.Settings, "Settings", "Appearance, feedback, terms and privacy") { onNavigate(7) }
             HorizontalDivider(Modifier.padding(start = 64.dp))
             MoreItem(Icons.Default.Group, "Share Fishdays - NZ", "Tell a friend about the app", trailingIcon = Icons.Default.Share) { shareApp(context) }
@@ -300,6 +331,8 @@ private fun SettingsScreen(modifier: Modifier, onNavigate: (Int) -> Unit) {
             MoreItem(Icons.Default.SettingsBrightness, "Appearance", "Light, dark or device setting") { onNavigate(10) }
             HorizontalDivider(Modifier.padding(start = 64.dp))
             MoreItem(Icons.Default.Language, "Language", languageSummary(LocalContext.current)) { onNavigate(13) }
+            HorizontalDivider(Modifier.padding(start = 64.dp))
+            MoreItem(Icons.Default.Notifications, "Notifications", "Window alerts, rules and inbox") { onNavigate(16) }
             HorizontalDivider(Modifier.padding(start = 64.dp))
             MoreItem(Icons.Default.Info, "App tour", "See how Home works again") { onNavigate(0); AppTour.start() }
         }

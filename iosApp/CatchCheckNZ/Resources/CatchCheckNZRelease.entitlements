@@ -4,6 +4,8 @@
 <dict>
 	<!-- Release only: the same as CatchCheckNZ.entitlements plus Associated Domains, so shared-window links open the app. -->
 	<!-- A free Personal Team cannot sign Associated Domains, so Debug keeps the plain file until the paid team is selected. -->
+	<key>aps-environment</key>
+	<string>production</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:fishing.fishnz.space</string>

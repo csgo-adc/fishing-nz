@@ -149,7 +149,15 @@ export default function RulesPage() {
                     </>}
                     {row.upcoming_changes.length > 0 && <ul className={styles.upcoming} aria-label="Dates still to come on MPI's page">{comingChanges(row.upcoming_changes).map((line) => <li key={line}>Coming: {line}</li>)}</ul>}
                   </td>
-                  <td><button type="button" className={styles.rowButton} onClick={() => openUpdate(row.area_id)}>Update</button></td>
+                  <td>
+                    <button type="button" className={styles.rowButton} onClick={() => openUpdate(row.area_id)}>Update</button>{" "}
+                    <a
+                      className={styles.rowButton}
+                      href={`/admin/notifications?category=rules&area=${encodeURIComponent(row.area_id)}&title=${encodeURIComponent(`${row.area_name} fishing rules updated`)}`}
+                    >
+                      Notify area
+                    </a>
+                  </td>
                 </tr>)}</tbody>
               </table>
             </div>

@@ -86,7 +86,7 @@ export function When({ value, now, fallback = "Never" }: { value: string | null 
 }
 
 type HeaderProps = {
-  page: "accounts" | "usage" | "fish-id" | "rules" | "skills";
+  page: "accounts" | "usage" | "fish-id" | "rules" | "skills" | "notifications";
   updatedAt?: number | null;
   now?: number | null;
   refreshing?: boolean;
@@ -105,6 +105,7 @@ export function AdminHeader({ page, updatedAt = null, now = null, refreshing = f
           <Link href="/admin/fish-id" aria-current={page === "fish-id" ? "page" : undefined}>Fish ID</Link>
           <Link href="/admin/rules" aria-current={page === "rules" ? "page" : undefined}>Rules</Link>
           <Link href="/admin/skills" aria-current={page === "skills" ? "page" : undefined}>Skills</Link>
+          <Link href="/admin/notifications" aria-current={page === "notifications" ? "page" : undefined}>Notifications</Link>
         </nav>
         {(onRefresh || onSignOut) && <div className={styles.headerActions}>
           {onRefresh && <>

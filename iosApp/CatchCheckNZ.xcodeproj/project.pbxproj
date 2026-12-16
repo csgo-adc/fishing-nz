@@ -29,6 +29,8 @@
 		AA000033 /* SkillsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100035 /* SkillsStore.swift */; };
 		AA000034 /* SkillAnimationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100036 /* SkillAnimationView.swift */; };
 		AA000035 /* SkillsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100037 /* SkillsView.swift */; };
+		AE000010 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE100010 /* NotificationService.swift */; };
+		AE000011 /* NotificationsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AE100011 /* NotificationsView.swift */; };
 		AC000003 /* fishing_skills.json in Resources */ = {isa = PBXBuildFile; fileRef = AC100003 /* fishing_skills.json */; };
 		AA000015 /* ShareLinkService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100017 /* ShareLinkService.swift */; };
 		AA000016 /* MoonPhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA100018 /* MoonPhase.swift */; };
@@ -159,6 +161,8 @@
 		AA100035 /* SkillsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsStore.swift; sourceTree = "<group>"; };
 		AA100036 /* SkillAnimationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillAnimationView.swift; sourceTree = "<group>"; };
 		AA100037 /* SkillsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillsView.swift; sourceTree = "<group>"; };
+		AE100010 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		AE100011 /* NotificationsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationsView.swift; sourceTree = "<group>"; };
 		AC100003 /* fishing_skills.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = fishing_skills.json; sourceTree = "<group>"; };
 		AE100001 /* UpdatePolicy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatePolicy.swift; sourceTree = "<group>"; };
 		AE100002 /* AppUpdates.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppUpdates.swift; sourceTree = "<group>"; };
@@ -274,6 +278,7 @@
 				AA100013 /* PlaceConditionsService.swift */,
 				AA100017 /* ShareLinkService.swift */,
 				AA100035 /* SkillsStore.swift */,
+				AE100010 /* NotificationService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -304,6 +309,7 @@
 				AA100014 /* PlaceConditionsView.swift */,
 				AA100036 /* SkillAnimationView.swift */,
 				AA100037 /* SkillsView.swift */,
+				AE100011 /* NotificationsView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -504,6 +510,8 @@
 				AA000033 /* SkillsStore.swift in Sources */,
 				AA000034 /* SkillAnimationView.swift in Sources */,
 				AA000035 /* SkillsView.swift in Sources */,
+				AE000010 /* NotificationService.swift in Sources */,
+				AE000011 /* NotificationsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -552,8 +560,8 @@
 		AA700001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 86;
-				MARKETING_VERSION = 1.0.85;
+				CURRENT_PROJECT_VERSION = 87;
+				MARKETING_VERSION = 1.0.86;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
@@ -566,8 +574,8 @@
 		AA700002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CURRENT_PROJECT_VERSION = 86;
-				MARKETING_VERSION = 1.0.85;
+				CURRENT_PROJECT_VERSION = 87;
+				MARKETING_VERSION = 1.0.86;
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;

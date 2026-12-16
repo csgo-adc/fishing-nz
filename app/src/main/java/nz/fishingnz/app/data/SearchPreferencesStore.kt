@@ -23,6 +23,7 @@ object SearchPreferencesStore {
     private const val HOURS_START_KEY = "hours_start"
     private const val HOURS_END_KEY = "hours_end"
     private const val PRIORITY_KEY = "window_priority"
+    private const val PLAN_SAVED_KEY = "plan_saved"
     @Volatile private var appContext: Context? = null
 
     fun initialize(context: Context) { appContext = context.applicationContext }
@@ -152,5 +153,19 @@ object SearchPreferencesStore {
         appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.edit()
             ?.putInt(RADIUS_KEY, km)
             ?.apply()
+    }
+
+    fun markPlanSaved() {
+        appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)?.edit()
+            ?.putBoolean(PLAN_SAVED_KEY, true)
+            ?.apply()
+    }
+
+    fun hasSavedPlan(): Boolean {
+        val prefs = appContext?.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE) ?: return false
+        if (prefs.getBoolean(PLAN_SAVED_KEY, false)) return true
+        return !prefs.getString(SPOT_KEY, null).isNullOrBlank() ||
+            !prefs.getString(STATION_KEY, null).isNullOrBlank() ||
+            !prefs.getString(MANUAL_ORIGIN_KEY, null).isNullOrBlank()
     }
 }

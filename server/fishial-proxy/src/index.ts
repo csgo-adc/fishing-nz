@@ -17,8 +17,10 @@ import { handleFishAiAdmin, handlePublicProviders, identificationFailure, identi
 import type { FishIdentification } from "./fish-ai/shared";
 import { handleRulesAdmin, sendRulesReminders, type RulesAreas } from "./rules-admin";
 import { handleSkillsAdmin, handleSkillsRoute } from "./skills";
+import { handleNotificationAdmin, handleNotificationRoute, processNotificationTick, type NotificationEnv } from "./notifications";
+import { refreshActiveSpotForecasts } from "./window-suggester";
 
-export interface Env extends SocialAuthEnv, FishAiEnv {
+export interface Env extends SocialAuthEnv, FishAiEnv, NotificationEnv {
   OPENAI_API_KEY?: string;
   RULES_DB: D1Database;
   SKILLS_MEDIA?: R2Bucket;
@@ -500,6 +502,15 @@ export default {
     return response;
   },
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
+    if (controller.cron === "0 4 * * *") {
+      await refreshActiveSpotForecasts(env, controller.scheduledTime).catch((error) => console.error("Spot forecast refresh failed", String(error)));
+      await processNotificationTick(env, controller.scheduledTime).catch((error) => console.error("Notification tick failed", String(error)));
+      return;
+    }
+    if (controller.cron === "*/5 * * * *") {
+      await processNotificationTick(env, controller.scheduledTime).catch((error) => console.error("Notification tick failed", String(error)));
+      return;
+    }
     await cleanupAccountData(env);
     const areaIds = [...rulesAreas.keys()];
     const day = Math.floor(controller.scheduledTime / 86_400_000);
@@ -536,6 +547,8 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     if (passwordResponse) return passwordResponse;
     const syncResponse = await handleSyncRoute(request, env, authenticate);
     if (syncResponse) return syncResponse;
+    const notificationsResponse = await handleNotificationRoute(request, env, authenticate);
+    if (notificationsResponse) return notificationsResponse;
     if (pathname === "/v1/auth/providers" || pathname.startsWith("/v1/auth/oauth/") || pathname.startsWith("/v1/auth/apple/")) {
       return await handleSocialAuth(request, env, { authenticate, createSessionResponse });
     }
@@ -581,6 +594,11 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
       if (!isAdmin(request, env)) return json({ error: "Admin authorization required." }, 401);
       const skillsAdmin = await handleSkillsAdmin(request, env, pathname);
       if (skillsAdmin) return skillsAdmin;
+    }
+    if (pathname === "/v1/admin/notifications" || pathname.startsWith("/v1/admin/notifications/")) {
+      if (!isAdmin(request, env)) return json({ error: "Admin authorization required." }, 401);
+      const notifAdmin = await handleNotificationAdmin(request, env, pathname);
+      if (notifAdmin) return notifAdmin;
     }
     if (pathname === "/v1/admin/users" && request.method === "GET") return await listUsers(request, env);
     if (pathname === "/v1/admin/feedback" && request.method === "GET") return await listFeedback(request, env);

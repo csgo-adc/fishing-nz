@@ -23,7 +23,9 @@ import nz.fishingnz.app.data.TripReminders
 import nz.fishingnz.app.data.TripStore
 import nz.fishingnz.app.data.Analytics
 import nz.fishingnz.app.data.AnalyticsPayload
+import nz.fishingnz.app.data.NotificationStore
 import nz.fishingnz.app.data.PrivacyPreferences
+import nz.fishingnz.app.data.tr
 import nz.fishingnz.app.data.SignInProviders
 import nz.fishingnz.app.data.RecommendationEngine
 import nz.fishingnz.app.data.SearchPreferencesStore
@@ -108,7 +110,8 @@ data class FishingUiState(
     /** The back-by time in the trip plan shared with someone, if one was shared. */
     val tripBackBy: Instant? = null,
     /** Account sync for trips and the catch log: on for this device, and how the last sync went. */
-    val syncEnabled: Boolean = false, val syncing: Boolean = false, val syncError: String? = null, val lastSyncedAt: Instant? = null
+    val syncEnabled: Boolean = false, val syncing: Boolean = false, val syncError: String? = null, val lastSyncedAt: Instant? = null,
+    val hasSavedPlan: Boolean = false
 )
 
 /** The fixed hours a search keeps to; null for Daytime (sunrise to sunset) and Any time. */
@@ -182,7 +185,8 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
         selectedSearchStation = savedSearchStation.takeIf { keepsPlace }, selectedSearchSpot = savedSearchSpot.takeIf { keepsPlace },
         manualOriginSelected = savedSearchMode == SearchLocationMode.NEAR_ME && savedOrigin != null,
         location = savedOrigin?.point ?: GeoPoint(-36.85, 174.76),
-        originName = savedOrigin?.name
+        originName = savedOrigin?.name,
+        hasSavedPlan = SearchPreferencesStore.hasSavedPlan()
     ))
     val state: StateFlow<FishingUiState> = _state.asStateFlow()
     private val rulesCache = mutableMapOf<Pair<String, String>, FishRulesResult>()
@@ -204,9 +208,9 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
     }
     fun selectTab(value: Int) {
         val old = _state.value
-        if (value !in 0..14 || old.tab == value) return
+        if (value !in 0..16 || old.tab == value) return
         _state.value = old.copy(tab = value, selectedSkillSlug = if (value == 14) old.selectedSkillSlug else null)
-        val features = listOf("home", "map", "tide", "trip_planning", "fishing_rules", "account", "more", "settings", "feedback", "terms_privacy", "appearance", "weather", "catch_log", "language", "fishing_skills")
+        val features = listOf("home", "map", "tide", "trip_planning", "fishing_rules", "account", "more", "settings", "feedback", "terms_privacy", "appearance", "weather", "catch_log", "language", "fishing_skills", "notifications", "notification_settings")
         Analytics.track("screen_view", "screen" to features[value])
         if (old.account != null) viewModelScope.launch { runCatching { repository.trackEvent("feature_used", features[value], "android") } }
     }
@@ -220,6 +224,32 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
             }
         }
     }
+    fun openNotificationAction(type: String, target: String, deliveryId: String? = null) {
+        if (!deliveryId.isNullOrBlank()) NotificationStore.markOpened(deliveryId)
+        when (type) {
+            "window" -> openSharedWindow(runCatching { Uri.parse(target) }.getOrNull())
+            "skill" -> openSharedSkill(runCatching { Uri.parse(target) }.getOrNull())
+            "rules" -> {
+                if (target.isNotBlank()) chooseFishRulesArea(target)
+                selectTab(4)
+            }
+            "tide" -> selectTab(2)
+            "trips" -> selectTab(3)
+            else -> selectTab(15)
+        }
+    }
+    fun planSummary(): String? {
+        val s = _state.value
+        if (!s.hasSavedPlan) return null
+        val place = s.searchPlaceName ?: s.originName ?: return null
+        val mode = if (s.boat) tr("Boat") else tr("Land")
+        return if (s.searchesOnePlace) "$place · $mode" else "$place (${s.radiusKm} km) · $mode"
+    }
+    fun syncNotificationPreferences() {
+        val snapshot = _state.value
+        if (!NotificationStore.state.value.allowSuggestions) return
+        viewModelScope.launch { NotificationStore.syncSuggestionPreferences(snapshot, snapshot.hasSavedPlan) }
+    }
     fun canGoBack(): Boolean = _state.value.let { it.selectedSpot != null || it.showResults || it.tab != 0 }
     fun goBack() {
         val current = _state.value
@@ -227,15 +257,17 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
             current.selectedSpot != null -> closeSpot()
             current.showResults -> closeResults()
             current.tab == 14 && current.selectedSkillSlug != null -> selectSkill(null)
+            current.tab == 16 -> selectTab(15)
             current.tab in 8..10 || current.tab == 13 -> selectTab(7)
-            current.tab == 7 || current.tab in 3..5 || current.tab == 12 || current.tab == 14 -> selectTab(6)
+            current.tab == 7 || current.tab in 3..5 || current.tab == 12 || current.tab == 14 || current.tab == 15 -> selectTab(6)
             current.tab != 0 -> selectTab(0)
         }
     }
-    fun setBoat(value: Boolean) { _state.value = _state.value.copy(boat = value, recommendationSearch = null); SearchPreferencesStore.saveBoat(value); if (_state.value.showResults) refreshRecommendations() }
+    fun setBoat(value: Boolean) { _state.value = _state.value.copy(boat = value, recommendationSearch = null); SearchPreferencesStore.saveBoat(value); syncNotificationPreferences(); if (_state.value.showResults) refreshRecommendations() }
     fun setWindowPriority(value: WindowPriority) {
         _state.value = _state.value.copy(preference = value, recommendationSearch = null)
         SearchPreferencesStore.savePriority(value.name)
+        syncNotificationPreferences()
         if (_state.value.showResults) refreshRecommendations()
     }
     fun setDate(value: String) {
@@ -264,6 +296,7 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
             SearchPreferencesStore.save(SearchLocationMode.NEAR_ME.name, old.selectedSearchStation?.id)
             SearchPreferencesStore.saveManualOrigin(SearchOrigin(old.originName ?: old.searchPlaceName!!, old.location))
         }
+        syncNotificationPreferences()
         if (_state.value.showResults) refreshRecommendations()
     }
     /** "Just this spot": search only the picked fishing spot or tide station. */
@@ -275,23 +308,27 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
         _state.value = old.copy(searchLocationMode = SearchLocationMode.SPECIFIC_LOCATION, location = point, originName = name,
             recommendationSearch = null, locationNotice = null)
         SearchPreferencesStore.save(SearchLocationMode.SPECIFIC_LOCATION.name, old.selectedSearchStation?.id)
+        syncNotificationPreferences()
         if (_state.value.showResults) refreshRecommendations()
     }
     fun setLandPreferences(value: LandPreferences) {
         _state.value = _state.value.copy(landPreferences = value, recommendationSearch = null)
         SearchPreferencesStore.saveLandPreferences(value)
+        syncNotificationPreferences()
         if (_state.value.showResults) refreshRecommendations()
     }
     fun setTimeChoice(choice: TimeChoice) {
         if (choice == TimeChoice.CUSTOM) return
         _state.value = _state.value.copy(timeChoice = choice, recommendationSearch = null)
         SearchPreferencesStore.saveHours(choice.name)
+        syncNotificationPreferences()
         if (_state.value.showResults) refreshRecommendations()
     }
     fun setCustomHours(start: LocalTime, end: LocalTime) {
         if (start == end) return
         _state.value = _state.value.copy(timeChoice = TimeChoice.CUSTOM, customHours = PreferredTimeRange(start, end), recommendationSearch = null)
         SearchPreferencesStore.saveHours(TimeChoice.CUSTOM.name, start, end)
+        syncNotificationPreferences()
         if (_state.value.showResults) refreshRecommendations()
     }
     /** "What matters most?": one choice that sets the window preference and, on land, the tie-break. */
@@ -303,12 +340,14 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
     fun setTidePhase(value: TidePhase) {
         _state.value = _state.value.copy(tidePhase = value, recommendationSearch = null)
         SearchPreferencesStore.saveTidePhase(value.name)
+        syncNotificationPreferences()
         if (_state.value.showResults) refreshRecommendations()
     }
     fun setSessionHours(value: Int) {
         if (value !in sessionLengths) return
         _state.value = _state.value.copy(sessionHours = value, recommendationSearch = null)
         SearchPreferencesStore.saveSessionHours(value)
+        syncNotificationPreferences()
         if (_state.value.showResults) refreshRecommendations()
     }
     /** "Reset to recommended" for everything under More options. */
@@ -325,9 +364,11 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
         val old = _state.value
         _state.value = old.copy(searchLocationMode = SearchLocationMode.SPECIFIC_LOCATION, selectedSearchStation = station,
             selectedSearchSpot = spot, location = point, originName = name, manualOriginSelected = false,
-            weather = null, tide = null, recommendationSearch = null, locationNotice = null)
+            weather = null, tide = null, recommendationSearch = null, locationNotice = null, hasSavedPlan = true)
         SearchPreferencesStore.save(SearchLocationMode.SPECIFIC_LOCATION.name, station?.id)
         SearchPreferencesStore.saveSpot(spot?.name)
+        SearchPreferencesStore.markPlanSaved()
+        syncNotificationPreferences()
         refreshConditions()
         if (_state.value.showResults) refreshRecommendations()
     }
@@ -376,6 +417,7 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
         if (id != null) Analytics.track("rules_area_selected", "area_id" to id)
         fishRulesAreaManuallySelected = id != null
         _state.value = _state.value.copy(fishRulesAreaId = id, fishRulesAreaIsSuggested = false)
+        viewModelScope.launch { NotificationStore.syncDevice(rulesArea = id) }
         refreshFishRulesForSelection()
     }
     fun syncRulesAreaFromDeviceLocation(point: GeoPoint) {
@@ -384,6 +426,7 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
         if (_state.value.fishRulesAreaId != suggestion || _state.value.fishRulesAreaIsSuggested != (suggestion != null)) {
             _state.value = _state.value.copy(fishRulesAreaId = suggestion,
                 fishRulesAreaIsSuggested = suggestion != null)
+            viewModelScope.launch { NotificationStore.syncDevice(rulesArea = suggestion) }
             refreshFishRulesForSelection()
         }
     }
@@ -401,10 +444,12 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
         _state.value = old.copy(searchLocationMode = SearchLocationMode.NEAR_ME, manualOriginSelected = true,
             selectedSearchStation = null, selectedSearchSpot = null,
             location = origin.point, originName = origin.name, locating = false,
-            locationNotice = null, weather = null, tide = null, recommendationSearch = null, selectedStation = nearest)
+            locationNotice = null, weather = null, tide = null, recommendationSearch = null, selectedStation = nearest, hasSavedPlan = true)
         SearchPreferencesStore.save(SearchLocationMode.NEAR_ME.name, null)
         SearchPreferencesStore.saveSpot(null)
         SearchPreferencesStore.saveManualOrigin(origin)
+        SearchPreferencesStore.markPlanSaved()
+        syncNotificationPreferences()
         if (nearest != old.selectedStation) refreshStationTide()
         refreshConditions()
         if (_state.value.showResults) refreshRecommendations()
@@ -671,6 +716,9 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
                 recommendationsError = "Go back to Home to choose a city for the search.", recommendationSearch = null)
             return
         }
+        SearchPreferencesStore.markPlanSaved()
+        if (!query.hasSavedPlan) _state.value = _state.value.copy(hasSavedPlan = true)
+        syncNotificationPreferences()
         val key = windowSearchKey(query)
         val build = BuildConfig.VERSION_CODE
         val hit = if (force) null else WindowCache.lookup(WindowCache.load(), key, query.location, System.currentTimeMillis(), build)
@@ -821,6 +869,7 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
                     hasStoredSession = AccountSessionStore.token() != null)
                 if (account != null) runCatching { repository.trackEvent("app_opened", null, "android") }
                 if (account != null) syncNow()
+                if (account != null) NotificationStore.syncDevice(rulesArea = _state.value.fishRulesAreaId)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -848,6 +897,7 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
                         accountBusy = false, verificationPending = false, accountError = null, accountNotice = "You’re signed in.")
                     refreshSignInProviders()
                     syncNow()
+                    NotificationStore.syncDevice(rulesArea = _state.value.fishRulesAreaId)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -912,6 +962,7 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
                     accountBusy = false, verificationPending = false, accountNotice = "You’re signed in.")
                 refreshSignInProviders()
                 syncNow()
+                NotificationStore.syncDevice(rulesArea = _state.value.fishRulesAreaId)
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (error: Exception) {
                 if (version == accountVersion) _state.value = _state.value.copy(accountBusy = false,
@@ -936,6 +987,7 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
             try {
                 Analytics.track("sign_out")
                 repository.signOut()
+                NotificationStore.syncDevice(rulesArea = _state.value.fishRulesAreaId, unlinkUser = true)
                 if (version == accountVersion) _state.value = _state.value.copy(account = null, accountBusy = false,
                     hasStoredSession = false,
                     verificationPending = false, accountNotice = "You’re signed out.")
@@ -968,6 +1020,7 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
         viewModelScope.launch {
             try {
                 repository.signOutEverywhere()
+                NotificationStore.syncDevice(rulesArea = _state.value.fishRulesAreaId, unlinkUser = true)
                 Analytics.track("signed_out_everywhere")
                 SyncStore.setEnabled(false)
                 _state.value = _state.value.copy(syncEnabled = false)
@@ -989,6 +1042,7 @@ class FishingViewModel(private val repository: FishingRepository = FishingReposi
         viewModelScope.launch {
             try {
                 repository.deleteAccount()
+                NotificationStore.syncDevice(rulesArea = _state.value.fishRulesAreaId, unlinkUser = true)
                 if (version != accountVersion) return@launch
                 fishIdentifyGeneration += 1
                 fishRulesJob?.cancel()

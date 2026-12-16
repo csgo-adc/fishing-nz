@@ -189,7 +189,13 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
     }
     @Published var fishCheck: FishCheck?
     @Published private(set) var selectedRulesAreaID: String? {
-        didSet { if selectedRulesAreaID != oldValue { refreshFishRulesForSelection() } }
+        didSet {
+            if selectedRulesAreaID != oldValue {
+                refreshFishRulesForSelection()
+                let area = selectedRulesAreaID
+                Task { await NotificationService.shared.syncDevice(rulesArea: area) }
+            }
+        }
     }
     @Published var isCheckingFish = false
     @Published private(set) var isLoadingFishRules = false
@@ -214,6 +220,8 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
     @Published private(set) var tripCheckAt: Date?
     /// Bumped when a trip notification is tapped; the root view opens Trips.
     @Published var openTripsRequest = 0
+    @Published var openNotificationsRequest = 0
+    @Published private(set) var hasSavedPlan = false
     /// The back-by time in the trip plan shared with someone, if one was shared.
     @Published private(set) var tripBackBy: Date? {
         didSet { if !restoringTrips { UserDefaults.standard.set(tripBackBy, forKey: "trip_back_by") } }
@@ -297,6 +305,7 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
     private static let planPriorityKey = "fishingPlanPriority"
     private static let planStartMinuteKey = "fishingPlanStartMinute"
     private static let planEndMinuteKey = "fishingPlanEndMinute"
+    private static let planSavedKey = "fishingPlanSaved"
 
     private var nzCalendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
@@ -565,6 +574,7 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
         UserDefaults.standard.set(true, forKey: Self.searchJustThisPlaceKey)
         if let station {
             UserDefaults.standard.set(station.id, forKey: Self.searchStationKey)
+            markPlanSaved()
         } else {
             UserDefaults.standard.removeObject(forKey: Self.searchStationKey)
         }
@@ -582,6 +592,7 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
         UserDefaults.standard.removeObject(forKey: Self.searchStationKey)
         UserDefaults.standard.set(spot.name, forKey: Self.searchSpotKey)
         UserDefaults.standard.set(true, forKey: Self.searchJustThisPlaceKey)
+        markPlanSaved()
         searchOriginChanged()
     }
 
@@ -625,6 +636,7 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
         UserDefaults.standard.removeObject(forKey: Self.searchSpotKey)
         UserDefaults.standard.set(["name": origin.name, "latitude": origin.point.latitude, "longitude": origin.point.longitude] as [String: Any],
                                   forKey: Self.searchOriginKey)
+        markPlanSaved()
         searchOriginChanged()
     }
 
@@ -723,7 +735,51 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
         recommendationsOffline = false
         recommendationsUpdatedAt = nil
         recommendationResultsOrigin = nil
+        syncNotificationPreferencesIfEnabled()
     }
+
+    var planSummary: String? {
+        guard hasSavedPlan else { return nil }
+        let place = searchPlace?.name ?? selectedSearchOrigin?.name ?? (hasDeviceLocation ? (devicePlaceName ?? "Current location") : nil)
+        guard let place else { return nil }
+        let mode = isBoatFishing ? tr("Boat") : tr("Land")
+        return searchesOnePlace ? "\(place) · \(mode)" : "\(place) (\(radiusKm) km) · \(mode)"
+    }
+
+    private func markPlanSaved() {
+        UserDefaults.standard.set(true, forKey: Self.planSavedKey)
+        if !hasSavedPlan { hasSavedPlan = true }
+    }
+
+    func syncNotificationPreferencesIfEnabled() {
+        guard NotificationService.shared.allowSuggestions else { return }
+        Task { await NotificationService.shared.syncSuggestionPreferences(vm: self) }
+    }
+
+    func openNotificationAction(type: String, target: String, deliveryID: String? = nil) {
+        if let deliveryID, !deliveryID.isEmpty {
+            NotificationService.shared.markOpened(deliveryID)
+        }
+        switch type {
+        case "window":
+            if let url = URL(string: target) { openSharedWindow(url) }
+        case "skill":
+            if let url = URL(string: target) { _ = openSharedSkill(url) }
+        case "rules":
+            if !target.isEmpty { selectRulesArea(target) }
+            selectedTab = 4
+            pendingNotificationRulesOpen = true
+        case "tide":
+            selectedTab = 2
+        case "trips":
+            selectedTab = 4
+            openTripsRequest += 1
+        default:
+            selectedTab = 4
+            openNotificationsRequest += 1
+        }
+    }
+    @Published var pendingNotificationRulesOpen = false
 
     /// Everything a window search depends on except the place, which `WindowCache` compares by distance.
     private var windowSearchKey: String {
@@ -798,6 +854,8 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
         recommendationLocationError = nil
         locationRequestID = UUID()
         let radius = Double(radiusKm)
+        markPlanSaved()
+        syncNotificationPreferencesIfEnabled()
         let station = searchesOnePlace ? selectedSearchStation : nil
         let spot = searchesOnePlace ? selectedSearchSpot : nil
         let daylightOnly = timeMode == .daytime
@@ -935,6 +993,7 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
                   (-90...90).contains(latitude), (-180...180).contains(longitude) {
             selectedSearchOrigin = SearchOrigin(name: name, point: GeoPoint(latitude: latitude, longitude: longitude))
         }
+        hasSavedPlan = defaults.bool(forKey: Self.planSavedKey) || selectedSearchSpotName != nil || selectedSearchStationID != nil || selectedSearchOrigin != nil
         locationManager.delegate = self
         locationManager.desiredAccuracy = kCLLocationAccuracyHundredMeters
         refreshStationTide()
@@ -1294,7 +1353,11 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
                 fishIdentityQuota = snapshot?.permissions?.fishIdentityQuota
                 hasStoredSession = repository.hasStoredSession()
                 accountLoading = false
-                if snapshot != nil { await repository.trackEvent("app_opened", feature: nil, platform: "ios"); await syncNow() }
+                if snapshot != nil {
+                    await repository.trackEvent("app_opened", feature: nil, platform: "ios")
+                    await syncNow()
+                    await NotificationService.shared.syncDevice(rulesArea: selectedRulesAreaID)
+                }
             } catch {
                 guard version == accountRequestVersion else { return }
                 accountLoading = false
@@ -1319,6 +1382,7 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
                 Analytics.track("sign_in_succeeded", ["method": .text("password")])
                 account = snapshot.user; fishIdentityQuota = snapshot.permissions?.fishIdentityQuota; hasStoredSession = true; accountNotice = "You’re signed in."; verificationPending = false
                 Task { await syncNow() }
+                Task { await NotificationService.shared.syncDevice(rulesArea: selectedRulesAreaID) }
                 await refreshSignInProviders()
             }
             accountBusy = false
@@ -1371,6 +1435,7 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
             accountNotice = linking ? "Account connected. You can use it to sign in next time." : "You’re signed in."
             await refreshSignInProviders()
             await syncNow()
+            await NotificationService.shared.syncDevice(rulesArea: selectedRulesAreaID)
         } catch {
             guard version == accountRequestVersion else { return }
             if (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin || (error as? ASAuthorizationError)?.code == .canceled {
@@ -1444,6 +1509,7 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
                 try await repository.logoutEverywhere()
                 Analytics.track("signed_out_everywhere")
                 stopSyncForSignOut()
+                await NotificationService.shared.syncDevice(rulesArea: selectedRulesAreaID, unlinkUser: true)
                 PhotoUploadConsent.isRemembered = false
                 account = nil; fishIdentityQuota = nil; hasStoredSession = false; verificationPending = false
                 accountNotice = "You’re signed out of every device."
@@ -1475,6 +1541,7 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
                 accountNotice = "Your account and associated data have been deleted."
                 stopSyncForSignOut()
                 SyncStore.lastSyncedAt = nil; lastSyncedAt = nil
+                await NotificationService.shared.syncDevice(rulesArea: selectedRulesAreaID, unlinkUser: true)
             } catch { accountError = error.localizedDescription }
             accountBusy = false
         }
@@ -1487,7 +1554,11 @@ final class FishingViewModel: NSObject, ObservableObject, @preconcurrency CLLoca
         accountBusy = true; accountError = nil; accountNotice = nil
         PhotoUploadConsent.isRemembered = false
         stopSyncForSignOut()
-        Task { await repository.signOut(); account = nil; fishIdentityQuota = nil; hasStoredSession = false; verificationPending = false; accountBusy = false; accountNotice = "You’re signed out." }
+        Task {
+            await repository.signOut()
+            await NotificationService.shared.syncDevice(rulesArea: selectedRulesAreaID, unlinkUser: true)
+            account = nil; fishIdentityQuota = nil; hasStoredSession = false; verificationPending = false; accountBusy = false; accountNotice = "You’re signed out."
+        }
     }
     func identifyFish() {
         guard !isCheckingFish else { return }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.86 — 2026-12-17 (build code 87)
+
+- **Push notifications, In-App Inbox, and Backend Fishing Window Suggestions.**
+  - **Admin CMS (`/admin/notifications`):** Compose and send targeted push & in-app inbox broadcasts (English + optional `zh-Hans`, `zh-Hant`, `ko`, `hi` translations) filtered by platform, rules area, language, or app version, with live audience estimation, test push, chunked 35-item dispatch, scheduled delivery, open-rate tracking, and 1-click **Notify area** / **Announce** shortcuts from Rules and Skills.
+  - **Backend Window Suggester (Cloudflare Free Plan):** Added `0016_notifications.sql`, `push-sender.ts` (direct APNs HTTP/2 + FCM HTTP v1 with cached auth tokens), `window-suggester.ts`, and `notifications.ts` running across chunked Worker crons (`0 4 * * *` and `*/5 * * * *`). Evaluates Open-Meteo forecasts and LINZ tide predictions only for devices that opted in and saved a fishing plan, creating `/w/<shortId>` shared-window links with safety hard gates, cooldowns, deduplication, active-trip conflict checks, and Thursday Weekend Outlook digests.
+  - **Android & iOS:** Added FCM (`FishdaysMessagingService`, `NotificationStore`) and native APNs (`NotificationService`), dedicated notification device IDs, Notification Settings (with watched-plan summary, Any day / Weekends only, category switches, and contextual OS permission prompts), In-App Inbox with unread badges, and deep-link routing on tap. See `docs/notifications.md`.
+
 ## 1.0.85 — 2026-12-13 (build code 86)
 
 - **Store release preparation (Apple App Store & Google Play).** Added release notes for `1.0.85` (build `86`)

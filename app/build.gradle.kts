@@ -108,6 +108,7 @@ dependencies {
     // Play's update library brings an old Fragment; 1.3.0+ is needed for activity results (the update sheet's answer).
     implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("com.google.firebase:firebase-analytics")
+    implementation("com.google.firebase:firebase-messaging")
     implementation("org.maplibre.gl:android-sdk:13.6.1")
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("androidx.camera:camera-camera2:1.4.2")
