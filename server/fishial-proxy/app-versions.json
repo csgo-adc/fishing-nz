@@ -5,6 +5,41 @@
   },
   "releases": [
     {
+      "version": "1.0.87",
+      "build": 88,
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "notes": {
+        "en": [
+          "New Notifications inbox and Notification settings under More and Settings",
+          "Automatic fishing window suggestions once you save a fishing plan on Home",
+          "Regional fishing rules alerts and announcements with direct links to suggested windows and skill guides"
+        ],
+        "zh-Hans": [
+          "“更多”和“设置”中新增通知收件箱与通知设置",
+          "在首页保存钓鱼计划后，可开启自动推荐好天气钓鱼窗口",
+          "支持分区域渔业规则提醒与公告推送，点击直达推荐时段或技巧指南"
+        ],
+        "zh-Hant": [
+          "「更多」與「設定」中新增通知收件匣與通知設定",
+          "在首頁儲存釣魚計畫後，可開啟自動推薦好天氣釣魚窗口",
+          "支援分區域漁業規則提醒與公告推播，點擊直達推薦時段或技巧指南"
+        ],
+        "ko": [
+          "더보기 및 설정에 알림 받은함과 알림 설정 추가",
+          "홈에서 낚시 계획을 저장하면 좋은 낚시 시간대 자동 추천 알림을 받을 수 있습니다",
+          "지역별 낚시 규정 알림 및 새 가이드 소식을 탭하여 바로 확인하세요"
+        ],
+        "hi": [
+          "'अधिक' और 'सेटिंग्स' में नया सूचना इनबॉक्स और सूचना सेटिंग्स",
+          "होम पर फिशिंग योजना सहेजने के बाद स्वचालित फिशिंग समय सुझाव चालू करें",
+          "सुझाए गए समय और गाइड के सीधे लिंक के साथ क्षेत्रीय मछली पकड़ने के नियम अलर्ट और घोषणाएं"
+        ]
+      }
+    },
+    {
       "version": "1.0.85",
       "build": 86,
       "platforms": [

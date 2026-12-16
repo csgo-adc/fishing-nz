@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.87 — 2026-12-17 (build code 88)
+
+- **Store release preparation (Apple App Store & Google Play).** Added release notes for `1.0.87` (build `88`)
+  across all five languages in `server/fishial-proxy/app-versions.json` covering the new Notifications inbox,
+  Notification settings, automatic fishing window suggestions, and regional rules alerts; prepared signed release
+  builds and store release workflows.
+
 ## 1.0.86 — 2026-12-17 (build code 87)
 
 - **Push notifications, In-App Inbox, and Backend Fishing Window Suggestions.**
